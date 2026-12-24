@@ -1,0 +1,2036 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Laporan Perjumpaan Kokurikulum - Sekolah Kebangsaan Serkam</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            900: '#0f1e3d',
+                            800: '#1e3a8a',
+                            700: '#1e3a8a',
+                            600: '#274c8f',
+                        },
+                        gold: {
+                            400: '#facc15',
+                            500: '#eab308',
+                            600: '#ca8a04',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e2e8f0;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+
+        /* A4 Preview Styling */
+        .a4-paper {
+            width: 210mm;
+            min-height: 297mm;
+            padding: 16mm 18mm;
+            margin: 0 auto;
+            background: white;
+            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.15), 0 8px 10px -6px rgba(15, 23, 42, 0.1);
+            box-sizing: border-box;
+            color: #0f172a;
+        }
+
+        @media (max-width: 820px) {
+            .a4-paper {
+                width: 100%;
+                min-height: auto;
+                padding: 16px;
+            }
+        }
+
+        /* Print Media Styles */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 10mm 12mm;
+            }
+            body {
+                background: white !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            #preview-section {
+                display: block !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                background: white !important;
+            }
+            .a4-paper {
+                width: 100% !important;
+                min-height: auto !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                box-shadow: none !important;
+                border: none !important;
+            }
+            .page-break-inside-avoid {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Header / Navigation (Hidden on Print) -->
+    <header class="bg-navy-900 text-white shadow-lg sticky top-0 z-40 no-print border-b-4 border-gold-500">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-white p-1 shadow border border-gold-400/60 flex items-center justify-center shrink-0">
+                    <!-- Logo Rasmi SK Serkam (Vektor SVG) -->
+                    <div id="header-logo-container" class="w-full h-full flex items-center justify-center"></div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight text-white">SK SERKAM</h1>
+                        <span class="text-[10px] font-bold bg-gold-500 text-navy-900 px-2 py-0.5 rounded-full uppercase">Melaka</span>
+                    </div>
+                    <p class="text-xs sm:text-sm font-semibold text-gold-400 leading-tight">Sistem Laporan Perjumpaan Kokurikulum</p>
+                    <p class="text-[11px] text-slate-300 hidden sm:block">Unit Beruniform &bull; Kelab &amp; Persatuan &bull; Sukan &amp; Permainan &bull; Rumah Sukan</p>
+                </div>
+            </div>
+
+            <!-- Action Tabs -->
+            <div class="flex items-center gap-2 flex-wrap">
+                <button id="tab-form-btn" onclick="switchView('form')" class="px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 bg-gold-500 text-navy-900 shadow">
+                    <i class="fa-solid fa-pen-to-square"></i> Isi Laporan
+                </button>
+                <button id="tab-records-btn" onclick="switchView('records')" class="px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white border border-white/20">
+                    <i class="fa-solid fa-table-list"></i> Rekod Penghantaran
+                </button>
+                <button id="tab-preview-btn" onclick="switchView('preview')" class="px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white border border-white/20">
+                    <i class="fa-solid fa-eye"></i> Pratinjau PDF
+                </button>
+                <button onclick="printReport()" class="px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 bg-sky-500 hover:bg-sky-400 text-white shadow">
+                    <i class="fa-solid fa-print"></i> Cetak / Simpan PDF
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Status Bar for Google Sheets Sync (Hidden on Print) -->
+    <div class="max-w-6xl w-full mx-auto px-4 sm:px-6 pt-4 no-print">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-4">
+                <span id="status-dates" class="flex items-center gap-1.5 text-slate-600">
+                    <i class="fa-solid fa-circle-notch fa-spin text-navy-600"></i> Memuatkan Tarikh Perjumpaan...
+                </span>
+                <span id="status-teachers" class="flex items-center gap-1.5 text-slate-600">
+                    <i class="fa-solid fa-circle-notch fa-spin text-navy-600"></i> Memuatkan Senarai Guru...
+                </span>
+                <span id="status-attendance" class="flex items-center gap-1.5 text-slate-600">
+                    <i class="fa-solid fa-circle-notch fa-spin text-navy-600"></i> Memuatkan Kehadiran...
+                </span>
+            </div>
+            <div class="flex items-center gap-3">
+                <label class="text-slate-500 hover:text-navy-800 cursor-pointer flex items-center gap-1 text-[11px] font-medium" title="Pilihan muat naik imej logo alternatif jika perlu">
+                    <i class="fa-solid fa-image"></i> Tukar Logo
+                    <input type="file" id="custom-logo-input" accept="image/*" class="hidden" onchange="handleCustomLogo(this)">
+                </label>
+                <button onclick="loadAllSheets()" class="text-navy-700 hover:text-navy-900 font-semibold flex items-center gap-1 underline-offset-2 hover:underline">
+                    <i class="fa-solid fa-rotate"></i> Muat Semula Data
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 no-print">
+        <div class="bg-navy-900 text-white px-4 py-3 rounded-xl shadow-xl border-l-4 border-gold-400 flex items-center gap-3 text-sm max-w-sm">
+            <i id="toast-icon" class="fa-solid fa-circle-check text-gold-400 text-lg"></i>
+            <span id="toast-msg">Mesej</span>
+        </div>
+    </div>
+
+    <!-- MAIN FORM SECTION -->
+    <main id="form-section" class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6 no-print">
+
+        <!-- 1. Maklumat Sekolah & Kategori Unit -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="bg-navy-800 text-white px-5 py-3 flex items-center justify-between">
+                <h2 class="font-semibold text-sm sm:text-base flex items-center gap-2">
+                    <i class="fa-solid fa-school text-gold-400"></i> 1. Maklumat Unit &amp; Tarikh Perjumpaan
+                </h2>
+                <span class="text-xs bg-white/15 px-2.5 py-0.5 rounded-full">Wajib</span>
+            </div>
+            <div class="p-5 sm:p-6 space-y-5">
+                <!-- Identiti Sekolah (Tetap) & Sesi -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-navy-50/60 border border-navy-100 rounded-xl p-4">
+                    <div class="md:col-span-2 flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-lg bg-white border border-navy-200 p-1 shrink-0 flex items-center justify-center">
+                            <div id="card-logo-container" class="w-full h-full flex items-center justify-center"></div>
+                        </div>
+                        <div>
+                            <span class="block text-[10px] font-bold uppercase tracking-wider text-navy-700">Sekolah (Tetap)</span>
+                            <p class="text-sm sm:text-base font-extrabold text-navy-900 leading-tight">SEKOLAH KEBANGSAAN SERKAM, MELAKA</p>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Sesi / Tahun Persekolahan (Tetap)</label>
+                        <input type="text" id="tahun-sesi" value="2027" readonly class="w-full rounded-xl border border-slate-300 bg-slate-100 px-3.5 py-2 text-sm font-bold text-navy-900 outline-none cursor-not-allowed">
+                    </div>
+                </div>
+
+                <!-- Pilihan 4 Unit Kokurikulum -->
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2">Pilih Kategori Unit Kokurikulum</label>
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="kategori-cards">
+                        <button type="button" onclick="selectKategori('Unit Beruniform')" data-kat="Unit Beruniform" class="kat-btn p-3.5 rounded-xl border-2 border-navy-700 bg-navy-50 text-navy-900 font-semibold text-sm flex flex-col items-center justify-center gap-2 transition hover:shadow-md">
+                            <i class="fa-solid fa-shield-halved text-xl text-navy-700"></i>
+                            <span>Unit Beruniform</span>
+                        </button>
+                        <button type="button" onclick="selectKategori('Kelab & Persatuan')" data-kat="Kelab & Persatuan" class="kat-btn p-3.5 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-semibold text-sm flex flex-col items-center justify-center gap-2 transition hover:border-navy-300 hover:bg-slate-50">
+                            <i class="fa-solid fa-people-group text-xl text-slate-500"></i>
+                            <span>Kelab &amp; Persatuan</span>
+                        </button>
+                        <button type="button" onclick="selectKategori('Sukan & Permainan')" data-kat="Sukan & Permainan" class="kat-btn p-3.5 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-semibold text-sm flex flex-col items-center justify-center gap-2 transition hover:border-navy-300 hover:bg-slate-50">
+                            <i class="fa-solid fa-futbol text-xl text-slate-500"></i>
+                            <span>Sukan &amp; Permainan</span>
+                        </button>
+                        <button type="button" onclick="selectKategori('Rumah Sukan')" data-kat="Rumah Sukan" class="kat-btn p-3.5 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-semibold text-sm flex flex-col items-center justify-center gap-2 transition hover:border-navy-300 hover:bg-slate-50">
+                            <i class="fa-solid fa-flag text-xl text-slate-500"></i>
+                            <span>Rumah Sukan</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Nama Unit, Tarikh Dropdown, Hari Automatik -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 pt-1">
+                    <div class="md:col-span-4">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Nama Unit</label>
+                        <div class="relative">
+                            <input type="text" id="nama-unit" list="unit-suggestions" oninput="onUnitInput()" placeholder="Contoh: Pengakap, Bola Sepak..." class="w-full rounded-xl border border-slate-300 pl-3.5 pr-9 py-2.5 text-sm focus:ring-2 focus:ring-navy-600 focus:border-navy-600 outline-none transition">
+                            <button type="button" id="clear-unit-btn" onclick="clearUnitSelection()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-200 hover:bg-rose-100 text-slate-600 hover:text-rose-600 flex items-center justify-center transition" title="Kosongkan untuk pilih unit lain">
+                                <i class="fa-solid fa-xmark text-xs"></i>
+                            </button>
+                        </div>
+                        <datalist id="unit-suggestions"></datalist>
+                    </div>
+
+                    <div class="md:col-span-5">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                            Tarikh Perjumpaan <span class="normal-case font-normal text-slate-400">(Ditapis dari Google Sheet)</span>
+                        </label>
+                        <select id="tarikh-dropdown" onchange="onTarikhSelected()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-navy-600 focus:border-navy-600 outline-none transition">
+                            <option value="">-- Pilih Tarikh Perjumpaan --</option>
+                        </select>
+                        <p id="tarikh-catatan" class="text-xs text-navy-700 mt-1.5 hidden flex items-center gap-1">
+                            <i class="fa-solid fa-circle-info"></i> <span></span>
+                        </p>
+                    </div>
+
+                    <div class="md:col-span-3">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Hari (Automatik)</label>
+                        <input type="text" id="hari-auto" readonly placeholder="Automatik" class="w-full rounded-xl border border-slate-300 bg-slate-100 px-3.5 py-2.5 text-sm font-bold text-navy-900 uppercase outline-none">
+                    </div>
+                </div>
+
+                <!-- Bil Perjumpaan, Masa, Tempat -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Bil. Perjumpaan</label>
+                        <input type="text" id="bil-perjumpaan" placeholder="Contoh: Perjumpaan 1" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-navy-600 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Masa Mula</label>
+                        <input type="time" id="masa-mula" value="14:00" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-navy-600 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Masa Tamat</label>
+                        <input type="time" id="masa-tamat" value="16:00" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-navy-600 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Tempat</label>
+                        <input type="text" id="tempat" placeholder="Contoh: Padang Sekolah / Dewan" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-navy-600 outline-none">
+                    </div>
+                </div>
+
+                <!-- Kehadiran Murid (Auto-Ambil dari Google Sheet) -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-navy-900 flex items-center gap-1.5">
+                            <i class="fa-solid fa-clipboard-user text-gold-600"></i> Data Kehadiran Kokurikulum (Automatik dari Google Sheet)
+                        </span>
+                        <button type="button" onclick="matchAttendanceData(true)" class="text-xs font-semibold text-navy-700 hover:underline flex items-center gap-1">
+                            <i class="fa-solid fa-magnifying-glass"></i> Semak Semula Kehadiran
+                        </button>
+                    </div>
+
+                    <!-- Kotak Amaran Jika Tiada Data Kehadiran -->
+                    <div id="attendance-alert" class="hidden rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900 text-xs sm:text-sm flex items-start gap-2.5">
+                        <i class="fa-solid fa-triangle-exclamation text-amber-600 text-base mt-0.5 shrink-0"></i>
+                        <div>
+                            <p class="font-bold">Tiada data kehadiran ditemui.</p>
+                            <p class="text-xs mt-0.5">Guru tersebut belum memasukkan kehadiran kokurikulum pada hari tersebut.</p>
+                        </div>
+                    </div>
+
+                    <!-- Paparan Rekod Kehadiran Berjaya Ditemui -->
+                    <div id="attendance-found-box" class="hidden rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-emerald-900 text-xs">
+                        <div class="flex items-center gap-2 font-bold mb-1.5">
+                            <i class="fa-solid fa-circle-check text-emerald-600"></i>
+                            <span id="attendance-match-label">Rekod kehadiran ditemui dan dipautkan secara automatik.</span>
+                        </div>
+                        <div id="attendance-extra-info" class="text-[11px] text-emerald-800 space-y-0.5"></div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Bilangan Murid Hadir</label>
+                            <input type="number" id="bil-hadir" min="0" value="" placeholder="Auto / Isi jika perlu" oninput="calcAttendance()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-navy-600 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Jumlah Ahli Berdaftar</label>
+                            <input type="number" id="jumlah-ahli" min="0" value="" placeholder="Auto / Isi jika perlu" oninput="calcAttendance()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-navy-600 outline-none">
+                        </div>
+                        <div class="flex flex-col justify-center">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Peratus Kehadiran</span>
+                            <div class="flex items-center gap-2">
+                                <span id="peratus-hadir" class="text-2xl font-extrabold text-navy-800">-</span>
+                                <div class="flex-1 h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                                    <div id="bar-hadir" class="h-full bg-slate-400 transition-all duration-300" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. Senarai Guru Penasihat (Autocomplete Multi-Select) -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="bg-navy-800 text-white px-5 py-3 flex items-center justify-between">
+                <h2 class="font-semibold text-sm sm:text-base flex items-center gap-2">
+                    <i class="fa-solid fa-chalkboard-user text-gold-400"></i> 2. Senarai Guru Penasihat Terlibat / Hadir
+                </h2>
+                <span id="teacher-count-badge" class="text-xs bg-gold-500 text-navy-900 font-bold px-2.5 py-0.5 rounded-full">0 dipilih</span>
+            </div>
+            <div class="p-5 sm:p-6 space-y-3">
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                    Taip Nama Guru untuk Cari &amp; Pilih (Boleh pilih lebih daripada 1 nama)
+                </label>
+                <div class="relative">
+                    <div class="flex gap-2">
+                        <div class="relative flex-1">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                            <input type="text" id="teacher-search" autocomplete="off" placeholder="Taip nama guru di sini..." class="w-full rounded-xl border border-slate-300 pl-10 pr-4 py-2.5 text-sm focus:ring-2 focus:ring-navy-600 focus:border-navy-600 outline-none transition">
+                        </div>
+                        <button type="button" onclick="addManualTeacher()" class="px-4 py-2.5 bg-navy-700 hover:bg-navy-800 text-white rounded-xl text-sm font-semibold transition flex items-center gap-1.5 shrink-0">
+                            <i class="fa-solid fa-plus"></i> <span class="hidden sm:inline">Tambah Manual</span>
+                        </button>
+                    </div>
+                    <!-- Dropdown Cadangan Guru -->
+                    <div id="teacher-suggestions" class="hidden absolute z-30 left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl max-h-60 overflow-y-auto divide-y divide-slate-100"></div>
+                </div>
+
+                <!-- Selected Teacher Chips -->
+                <div id="selected-teachers" class="flex flex-wrap gap-2 pt-2 min-h-[40px] items-center">
+                    <span class="text-xs text-slate-400 italic" id="no-teacher-placeholder">Belum ada nama guru dipilih.</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Aktiviti, Analisis Automatik (300 Templat) & Pendidikan Sivik -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="bg-navy-800 text-white px-5 py-3 flex items-center justify-between">
+                <h2 class="font-semibold text-sm sm:text-base flex items-center gap-2">
+                    <i class="fa-solid fa-list-check text-gold-400"></i> 3. Aktiviti, Analisis &amp; Amalan Pendidikan Sivik
+                </h2>
+                <span class="text-xs bg-white/15 px-2.5 py-0.5 rounded-full">300 Templat Tersedia</span>
+            </div>
+            <div class="p-5 sm:p-6 space-y-6">
+                <!-- Aktiviti -->
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                        Aktiviti Yang Dijalankan (Taip sendiri mengikut perjumpaan)
+                    </label>
+                    <textarea id="aktiviti" rows="4" placeholder="Contoh:&#10;1. Pendaftaran kehadiran ahli dan taklimat keselamatan.&#10;2. Latihan kawad kaki asas / teknik hantaran bola.&#10;3. Perbincangan projek tahunan dan rumusan perjumpaan." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-navy-600 focus:border-navy-600 outline-none transition"></textarea>
+                </div>
+
+                <!-- Analisis Aktiviti (300 Templat) -->
+                <div class="bg-navy-50/70 border border-navy-200/70 rounded-2xl p-4 sm:p-5 space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-navy-900">
+                                Analisis Aktiviti (Penjanaan Automatik 300 Ayat Templat)
+                            </label>
+                            <p class="text-xs text-slate-600">Pilih kategori nada dan jana ayat profesional. Anda bebas mengedit ayat terus di dalam kotak.</p>
+                        </div>
+                        <span id="template-index-badge" class="text-xs font-semibold bg-white border border-navy-200 text-navy-800 px-2.5 py-1 rounded-lg self-start sm:self-center">Templat #1 / 300</span>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="template-tone" onchange="generateAnalysisTemplate(false)" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:ring-2 focus:ring-navy-600 outline-none">
+                            <option value="all">Semua Kategori (300 Ayat)</option>
+                            <option value="positif">Positif / Cemerlang (120 Ayat)</option>
+                            <option value="sederhana">Sederhana / Memuaskan (90 Ayat)</option>
+                            <option value="penambahbaikan">Penambahbaikan / Kekangan (90 Ayat)</option>
+                        </select>
+                        <button type="button" onclick="generateAnalysisTemplate(false)" class="px-3.5 py-2 bg-navy-700 hover:bg-navy-800 text-white rounded-lg text-xs font-semibold transition flex items-center gap-1.5 shadow-sm">
+                            <i class="fa-solid fa-shuffle"></i> Jana Ayat Rawak
+                        </button>
+                        <button type="button" onclick="generateAnalysisTemplate(true)" class="px-3.5 py-2 bg-white hover:bg-slate-100 text-navy-800 border border-navy-300 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-plus-circle"></i> Tambah Ke Ayat Sedia Ada
+                        </button>
+                        <button type="button" onclick="document.getElementById('analisis').value=''" class="px-3 py-2 text-rose-600 hover:bg-rose-50 rounded-lg text-xs font-semibold transition">
+                            <i class="fa-solid fa-eraser"></i> Kosongkan
+                        </button>
+                    </div>
+
+                    <textarea id="analisis" rows="4" placeholder="Klik 'Jana Ayat Rawak' di atas atau taip analisis aktiviti anda di sini..." class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-navy-600 outline-none transition"></textarea>
+                </div>
+
+                <!-- Amalan Pendidikan Sivik Dropdown -->
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                        Amalan Pendidikan Sivik (Nilai Teras &amp; Sub-Nilai)
+                    </label>
+                    <select id="sivik" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-navy-600 outline-none transition">
+                        <option value="">-- Pilih Amalan Pendidikan Sivik --</option>
+                        <optgroup label="Nilai Teras Utama">
+                            <option value="Kasih Sayang">Kasih Sayang</option>
+                            <option value="Hormat-menghormati">Hormat-menghormati</option>
+                            <option value="Bertanggungjawab">Bertanggungjawab</option>
+                            <option value="Kegembiraan">Kegembiraan</option>
+                        </optgroup>
+                        <optgroup label="Sub-Nilai &amp; Penerapan Amalan">
+                            <option value="Kasih Sayang - Kebersihan &amp; Kelestarian Alam Sekitar">Kasih Sayang - Kebersihan &amp; Kelestarian Alam Sekitar</option>
+                            <option value="Kasih Sayang - Prihatin &amp; Empati">Kasih Sayang - Prihatin &amp; Empati</option>
+                            <option value="Hormat-menghormati - Toleransi &amp; Perpaduan">Hormat-menghormati - Toleransi &amp; Perpaduan</option>
+                            <option value="Hormat-menghormati - Mematuhi Peraturan &amp; Undang-undang">Hormat-menghormati - Mematuhi Peraturan &amp; Undang-undang</option>
+                            <option value="Bertanggungjawab - Disiplin Diri &amp; Ketepatan Masa">Bertanggungjawab - Disiplin Diri &amp; Ketepatan Masa</option>
+                            <option value="Bertanggungjawab - Integriti &amp; Amanah">Bertanggungjawab - Integriti &amp; Amanah</option>
+                            <option value="Bertanggungjawab - Kerjasama &amp; Semangat Berpasukan">Bertanggungjawab - Kerjasama &amp; Semangat Berpasukan</option>
+                            <option value="Bertanggungjawab - Patriotisme &amp; Cintakan Negara">Bertanggungjawab - Patriotisme &amp; Cintakan Negara</option>
+                            <option value="Kegembiraan - Kesyukuran &amp; Semangat Positif">Kegembiraan - Kesyukuran &amp; Semangat Positif</option>
+                            <option value="Kegembiraan - Semangat Kesukanan &amp; Gaya Hidup Sihat">Kegembiraan - Semangat Kesukanan &amp; Gaya Hidup Sihat</option>
+                        </optgroup>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. Muat Naik 3 Gambar -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="bg-navy-800 text-white px-5 py-3 flex items-center justify-between">
+                <h2 class="font-semibold text-sm sm:text-base flex items-center gap-2">
+                    <i class="fa-solid fa-images text-gold-400"></i> 4. Laporan Bergambar (Muat Naik 3 Gambar)
+                </h2>
+                <span class="text-xs bg-white/15 px-2.5 py-0.5 rounded-full">JPG / PNG</span>
+            </div>
+            <div class="p-5 sm:p-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <!-- Gambar 1 -->
+                    <div class="border-2 border-dashed border-slate-300 rounded-2xl p-3.5 bg-slate-50 flex flex-col gap-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase text-navy-800">Gambar 1</span>
+                            <button type="button" onclick="removeImage(1)" id="remove-img-1" class="hidden text-xs text-rose-600 hover:underline font-semibold">
+                                <i class="fa-solid fa-trash-can"></i> Padam
+                            </button>
+                        </div>
+                        <label for="img-input-1" class="cursor-pointer relative rounded-xl overflow-hidden bg-white border border-slate-200 aspect-[4/3] flex flex-col items-center justify-center text-slate-400 hover:border-navy-400 hover:text-navy-600 transition">
+                            <img id="img-preview-1" class="hidden w-full h-full object-cover" alt="Pratonton Gambar 1">
+                            <div id="img-placeholder-1" class="flex flex-col items-center gap-2 p-4 text-center">
+                                <i class="fa-solid fa-cloud-arrow-up text-3xl"></i>
+                                <span class="text-xs font-medium">Klik untuk muat naik Gambar 1</span>
+                            </div>
+                        </label>
+                        <input type="file" id="img-input-1" accept="image/*" class="hidden" onchange="handleImageUpload(1, this)">
+                        <input type="text" id="img-caption-1" placeholder="Kapsyen gambar 1 (pilihan)..." class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs bg-white focus:ring-2 focus:ring-navy-600 outline-none">
+                    </div>
+
+                    <!-- Gambar 2 -->
+                    <div class="border-2 border-dashed border-slate-300 rounded-2xl p-3.5 bg-slate-50 flex flex-col gap-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase text-navy-800">Gambar 2</span>
+                            <button type="button" onclick="removeImage(2)" id="remove-img-2" class="hidden text-xs text-rose-600 hover:underline font-semibold">
+                                <i class="fa-solid fa-trash-can"></i> Padam
+                            </button>
+                        </div>
+                        <label for="img-input-2" class="cursor-pointer relative rounded-xl overflow-hidden bg-white border border-slate-200 aspect-[4/3] flex flex-col items-center justify-center text-slate-400 hover:border-navy-400 hover:text-navy-600 transition">
+                            <img id="img-preview-2" class="hidden w-full h-full object-cover" alt="Pratonton Gambar 2">
+                            <div id="img-placeholder-2" class="flex flex-col items-center gap-2 p-4 text-center">
+                                <i class="fa-solid fa-cloud-arrow-up text-3xl"></i>
+                                <span class="text-xs font-medium">Klik untuk muat naik Gambar 2</span>
+                            </div>
+                        </label>
+                        <input type="file" id="img-input-2" accept="image/*" class="hidden" onchange="handleImageUpload(2, this)">
+                        <input type="text" id="img-caption-2" placeholder="Kapsyen gambar 2 (pilihan)..." class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs bg-white focus:ring-2 focus:ring-navy-600 outline-none">
+                    </div>
+
+                    <!-- Gambar 3 -->
+                    <div class="border-2 border-dashed border-slate-300 rounded-2xl p-3.5 bg-slate-50 flex flex-col gap-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase text-navy-800">Gambar 3</span>
+                            <button type="button" onclick="removeImage(3)" id="remove-img-3" class="hidden text-xs text-rose-600 hover:underline font-semibold">
+                                <i class="fa-solid fa-trash-can"></i> Padam
+                            </button>
+                        </div>
+                        <label for="img-input-3" class="cursor-pointer relative rounded-xl overflow-hidden bg-white border border-slate-200 aspect-[4/3] flex flex-col items-center justify-center text-slate-400 hover:border-navy-400 hover:text-navy-600 transition">
+                            <img id="img-preview-3" class="hidden w-full h-full object-cover" alt="Pratonton Gambar 3">
+                            <div id="img-placeholder-3" class="flex flex-col items-center gap-2 p-4 text-center">
+                                <i class="fa-solid fa-cloud-arrow-up text-3xl"></i>
+                                <span class="text-xs font-medium">Klik untuk muat naik Gambar 3</span>
+                            </div>
+                        </label>
+                        <input type="file" id="img-input-3" accept="image/*" class="hidden" onchange="handleImageUpload(3, this)">
+                        <input type="text" id="img-caption-3" placeholder="Kapsyen gambar 3 (pilihan)..." class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs bg-white focus:ring-2 focus:ring-navy-600 outline-none">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. Pengesahan Laporan -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="bg-navy-800 text-white px-5 py-3 flex items-center justify-between">
+                <h2 class="font-semibold text-sm sm:text-base flex items-center gap-2">
+                    <i class="fa-solid fa-signature text-gold-400"></i> 5. Ruangan Pengesahan Laporan
+                </h2>
+            </div>
+            <div class="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-5">
+                <!-- Disediakan Oleh -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                    <span class="text-xs font-bold uppercase tracking-wider text-navy-800 block border-b border-slate-200 pb-1.5">Disediakan Oleh</span>
+                    <div>
+                        <label class="block text-xs text-slate-600 mb-1">Nama Penuh</label>
+                        <input type="text" id="disediakan-nama" placeholder="Nama Guru / Setiausaha" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-navy-600 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-600 mb-1">Jawatan</label>
+                        <input type="text" id="disediakan-jawatan" value="Guru Penasihat / Setiausaha" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-navy-600 outline-none">
+                    </div>
+                </div>
+
+                <!-- Disahkan Oleh -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                    <span class="text-xs font-bold uppercase tracking-wider text-navy-800 block border-b border-slate-200 pb-1.5">Disahkan Oleh</span>
+                    <div>
+                        <label class="block text-xs text-slate-600 mb-1">Nama Penuh</label>
+                        <input type="text" id="disahkan-nama" value="AHMAD MAHIR BIN SALLEHUDDIN" placeholder="Nama GPK Kokurikulum" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-navy-600 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-600 mb-1">Jawatan</label>
+                        <input type="text" id="disahkan-jawatan" value="GPK Koku" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-navy-600 outline-none">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bottom Action Bar -->
+        <div class="flex flex-col sm:flex-row items-center justify-end gap-3 pb-8">
+            <button type="button" onclick="resetForm()" class="w-full sm:w-auto px-5 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold text-sm transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-rotate-left"></i> Set Semula Borang
+            </button>
+            <button type="button" onclick="switchView('preview')" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-navy-800 hover:bg-navy-900 text-white font-semibold text-sm shadow-md transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-eye text-gold-400"></i> Pratinjau PDF
+            </button>
+            <button type="button" id="btn-submit-report" onclick="submitReportToSheet()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-md transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-cloud-arrow-up"></i> Simpan &amp; Hantar Laporan
+            </button>
+        </div>
+    </main>
+
+    <!-- RECORDS MONITORING SECTION -->
+    <section id="records-section" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5 no-print">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="bg-navy-800 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="font-bold text-sm sm:text-base flex items-center gap-2">
+                        <i class="fa-solid fa-table-list text-gold-400"></i> Rekod Penghantaran Laporan Kokurikulum
+                    </h2>
+                    <p class="text-[11px] text-slate-300">Pemantauan laporan bagi setiap unit dan perjumpaan (Google Sheet)</p>
+                </div>
+                <button type="button" onclick="loadSubmittedRecords()" class="px-3.5 py-1.5 rounded-lg bg-gold-500 hover:bg-gold-400 text-navy-900 font-bold text-xs flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-rotate"></i> Muat Semula Rekod
+                </button>
+            </div>
+
+            <!-- Penapis -->
+            <div class="p-4 sm:p-5 border-b border-slate-200 bg-slate-50 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Tapis Kategori</label>
+                    <select id="filter-rec-kat" onchange="renderRecordsTable()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white focus:ring-2 focus:ring-navy-600 outline-none">
+                        <option value="">Semua Kategori</option>
+                        <option value="Unit Beruniform">Unit Beruniform</option>
+                        <option value="Kelab & Persatuan">Kelab &amp; Persatuan</option>
+                        <option value="Sukan & Permainan">Sukan &amp; Permainan</option>
+                        <option value="Rumah Sukan">Rumah Sukan</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Cari Nama Unit / Tarikh</label>
+                    <input type="text" id="filter-rec-search" oninput="renderRecordsTable()" placeholder="Contoh: STEM, Pengakap, 13/1/2027..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white focus:ring-2 focus:ring-navy-600 outline-none">
+                </div>
+                <div class="flex items-end">
+                    <div class="w-full bg-white border border-slate-200 rounded-lg px-3.5 py-2 flex items-center justify-between text-xs">
+                        <span class="text-slate-600 font-medium">Jumlah Rekod Ditemui:</span>
+                        <span id="records-count-badge" class="font-extrabold text-navy-900 text-sm">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Jadual Rekod -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-700 border-b border-slate-200 uppercase text-[11px]">
+                            <th class="px-4 py-3 font-bold">Bil</th>
+                            <th class="px-4 py-3 font-bold">Kategori</th>
+                            <th class="px-4 py-3 font-bold">Nama Unit</th>
+                            <th class="px-4 py-3 font-bold">Perjumpaan</th>
+                            <th class="px-4 py-3 font-bold">Tarikh</th>
+                            <th class="px-4 py-3 font-bold">Kehadiran</th>
+                            <th class="px-4 py-3 font-bold">Disediakan Oleh</th>
+                            <th class="px-4 py-3 font-bold text-center">Tindakan</th>
+                        </tr>
+                    </thead>
+                    <tbody id="records-table-body" class="divide-y divide-slate-100">
+                        <tr>
+                            <td colspan="8" class="px-4 py-8 text-center text-slate-400">Klik "Muat Semula Rekod" atau buka tab ini untuk melihat penghantaran terkini.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- PREVIEW A4 SECTION (Shown in Preview mode or Printing) -->
+    <section id="preview-section" class="hidden flex-1 bg-slate-300/60 py-8 px-2 sm:px-6 overflow-x-auto">
+        <!-- Preview Toolbar (Hidden on Print) -->
+        <div class="max-w-[210mm] mx-auto mb-4 flex flex-wrap items-center justify-between gap-2 no-print">
+            <button onclick="switchView('form')" class="px-4 py-2 bg-white hover:bg-slate-50 text-navy-900 rounded-lg text-sm font-semibold shadow-sm border border-slate-200 flex items-center gap-2">
+                <i class="fa-solid fa-arrow-left"></i> Kembali Edit Laporan
+            </button>
+            <button onclick="printReport()" class="px-5 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-sm font-semibold shadow-sm flex items-center gap-2">
+                <i class="fa-solid fa-print"></i> Cetak / Simpan sebagai PDF
+            </button>
+        </div>
+
+        <!-- A4 Official Sheet -->
+        <div class="a4-paper print-content" id="a4-content">
+            <!-- Kepala Surat Rasmi SK Serkam -->
+            <div class="flex items-center justify-between gap-4 border-b-4 border-navy-900 pb-3 mb-4">
+                <div class="w-20 h-20 shrink-0 flex items-center justify-center">
+                    <div id="p-logo-container" class="w-full h-full flex items-center justify-center"></div>
+                </div>
+                <div class="flex-1 text-center">
+                    <h2 class="text-base sm:text-lg font-extrabold text-navy-900 uppercase tracking-wide">SEKOLAH KEBANGSAAN SERKAM</h2>
+                    <p class="text-xs font-semibold text-slate-700">77300 Merlimau, Melaka &bull; Usaha Jaya</p>
+                    <div class="mt-1 inline-block bg-navy-900 text-white text-xs font-bold px-3 py-0.5 rounded uppercase tracking-wider">
+                        Laporan Perjumpaan Kokurikulum &bull; Sesi <span id="p-tahun">2027</span>
+                    </div>
+                </div>
+                <div class="w-16 shrink-0 hidden sm:block"></div>
+            </div>
+
+            <!-- Jadual Maklumat Asas Laporan -->
+            <table class="w-full border-collapse border border-slate-700 text-xs mb-4">
+                <tbody>
+                    <tr>
+                        <td class="border border-slate-700 bg-slate-100 font-bold px-2.5 py-1.5 w-[22%]">Kategori Unit</td>
+                        <td class="border border-slate-700 px-2.5 py-1.5 w-[28%] font-semibold uppercase text-navy-900" id="p-kategori">-</td>
+                        <td class="border border-slate-700 bg-slate-100 font-bold px-2.5 py-1.5 w-[22%]">Tarikh / Hari</td>
+                        <td class="border border-slate-700 px-2.5 py-1.5 w-[28%] font-semibold">
+                            <span id="p-tarikh">-</span> (<span id="p-hari">-</span>)
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="border border-slate-700 bg-slate-100 font-bold px-2.5 py-1.5">Nama Unit</td>
+                        <td class="border border-slate-700 px-2.5 py-1.5 font-bold uppercase text-navy-900" id="p-nama-unit">-</td>
+                        <td class="border border-slate-700 bg-slate-100 font-bold px-2.5 py-1.5">Masa</td>
+                        <td class="border border-slate-700 px-2.5 py-1.5" id="p-masa">-</td>
+                    </tr>
+                    <tr>
+                        <td class="border border-slate-700 bg-slate-100 font-bold px-2.5 py-1.5">Bil. Perjumpaan</td>
+                        <td class="border border-slate-700 px-2.5 py-1.5" id="p-bil">-</td>
+                        <td class="border border-slate-700 bg-slate-100 font-bold px-2.5 py-1.5">Tempat</td>
+                        <td class="border border-slate-700 px-2.5 py-1.5" id="p-tempat">-</td>
+                    </tr>
+                    <tr>
+                        <td class="border border-slate-700 bg-slate-100 font-bold px-2.5 py-1.5">Kehadiran Murid</td>
+                        <td class="border border-slate-700 px-2.5 py-1.5 font-bold text-navy-800" id="p-kehadiran">-</td>
+                        <td class="border border-slate-700 bg-slate-100 font-bold px-2.5 py-1.5">Pendidikan Sivik</td>
+                        <td class="border border-slate-700 px-2.5 py-1.5" id="p-sivik">-</td>
+                    </tr>
+                    <tr id="p-attendance-warning-row" class="hidden">
+                        <td colspan="4" class="border border-slate-700 bg-amber-50 text-amber-900 px-2.5 py-1.5 text-[11px] font-semibold text-center">
+                            Nota: Data kehadiran belum dimasukkan oleh guru bagi tarikh perjumpaan ini.
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="border border-slate-700 bg-slate-100 font-bold px-2.5 py-1.5">Guru Penasihat Hadir</td>
+                        <td colspan="3" class="border border-slate-700 px-2.5 py-1.5" id="p-guru">-</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- Jadual Aktiviti & Analisis -->
+            <table class="w-full border-collapse border border-slate-700 text-xs mb-4">
+                <tbody>
+                    <tr>
+                        <td class="border border-slate-700 bg-navy-900 text-white font-bold px-3 py-1.5 uppercase tracking-wide">
+                            Aktiviti Yang Dijalankan
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="border border-slate-700 px-3 py-2.5 min-h-[70px] whitespace-pre-wrap" id="p-aktiviti">-</td>
+                    </tr>
+                    <tr>
+                        <td class="border border-slate-700 bg-navy-900 text-white font-bold px-3 py-1.5 uppercase tracking-wide">
+                            Analisis Aktiviti / Refleksi
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="border border-slate-700 px-3 py-2.5 min-h-[60px] whitespace-pre-wrap" id="p-analisis">-</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- Laporan Bergambar (3 Gambar) -->
+            <div class="mb-5 page-break-inside-avoid">
+                <div class="bg-navy-900 text-white text-xs font-bold px-3 py-1.5 uppercase tracking-wide border border-slate-700 border-b-0">
+                    Laporan Bergambar
+                </div>
+                <div class="grid grid-cols-3 gap-2.5 border border-slate-700 p-2.5 bg-white">
+                    <div class="flex flex-col items-center">
+                        <div class="w-full aspect-[4/3] border border-slate-300 bg-slate-50 overflow-hidden flex items-center justify-center">
+                            <img id="p-img-1" class="hidden w-full h-full object-cover" alt="Gambar 1">
+                            <span id="p-img-empty-1" class="text-[10px] text-slate-400">Tiada Gambar 1</span>
+                        </div>
+                        <p id="p-cap-1" class="text-[10px] text-slate-700 mt-1 text-center font-medium">Gambar 1</p>
+                    </div>
+                    <div class="flex flex-col items-center">
+                        <div class="w-full aspect-[4/3] border border-slate-300 bg-slate-50 overflow-hidden flex items-center justify-center">
+                            <img id="p-img-2" class="hidden w-full h-full object-cover" alt="Gambar 2">
+                            <span id="p-img-empty-2" class="text-[10px] text-slate-400">Tiada Gambar 2</span>
+                        </div>
+                        <p id="p-cap-2" class="text-[10px] text-slate-700 mt-1 text-center font-medium">Gambar 2</p>
+                    </div>
+                    <div class="flex flex-col items-center">
+                        <div class="w-full aspect-[4/3] border border-slate-300 bg-slate-50 overflow-hidden flex items-center justify-center">
+                            <img id="p-img-3" class="hidden w-full h-full object-cover" alt="Gambar 3">
+                            <span id="p-img-empty-3" class="text-[10px] text-slate-400">Tiada Gambar 3</span>
+                        </div>
+                        <p id="p-cap-3" class="text-[10px] text-slate-700 mt-1 text-center font-medium">Gambar 3</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ruangan Pengesahan 2 Lajur -->
+            <div class="grid grid-cols-2 gap-12 pt-4 text-xs page-break-inside-avoid">
+                <div class="flex flex-col justify-between">
+                    <p class="font-bold text-slate-800 mb-12">Disediakan oleh,</p>
+                    <div>
+                        <div class="border-b border-dotted border-slate-700 mb-1"></div>
+                        <p class="font-bold uppercase text-navy-900" id="p-disediakan-nama">(                                       )</p>
+                        <p class="text-[11px] text-slate-700" id="p-disediakan-jawatan">Guru Penasihat / Setiausaha</p>
+                    </div>
+                </div>
+                <div class="flex flex-col justify-between">
+                    <p class="font-bold text-slate-800 mb-12">Disahkan oleh,</p>
+                    <div>
+                        <div class="border-b border-dotted border-slate-700 mb-1"></div>
+                        <p class="font-bold uppercase text-navy-900" id="p-disahkan-nama">(AHMAD MAHIR BIN SALLEHUDDIN)</p>
+                        <p class="text-[11px] text-slate-700" id="p-disahkan-jawatan">GPK Koku</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-8 pt-2 border-t border-slate-200 text-[9px] text-slate-400 flex justify-between">
+                <span>Dijana melalui Sistem Laporan Perjumpaan Kokurikulum</span>
+                <span id="p-timestamp"></span>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // URL Google Sheets (CSV) & Apps Script Web App
+        const DATES_SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTqRJosbjPgDCE3JrvRE-7B0QhHzPj4S_KZRr0CCKteLrosBtuMZVAJobeaXn6J_i0jyC9WmjQb-_kz/pub?gid=356727480&single=true&output=csv';
+        const TEACHERS_SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTqRJosbjPgDCE3JrvRE-7B0QhHzPj4S_KZRr0CCKteLrosBtuMZVAJobeaXn6J_i0jyC9WmjQb-_kz/pub?gid=1107788067&single=true&output=csv';
+        const ATTENDANCE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRlPf8kNC2tPqc_hRVIum52iejkWCwvYsTdD4OAiDr4cl0JinFeFpUrbwlcp4X08rWkvJ81zZ6k9JN1/pub?gid=1106498138&single=true&output=csv';
+        const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwa-lE8lTSWw7K8qGYSlHqVqIzSBYMwXVguK8uxwfJtdCSGyRGbp6BxqpE2wh1DlC_b/exec';
+
+        // Data State
+        let currentKategori = 'Unit Beruniform';
+        let allDatesData = [];
+        let allTeachersData = [];
+        let allAttendanceRows = [];
+        let attendanceHeaders = [];
+        let hasMatchedAttendance = false;
+        let selectedTeachers = [];
+        let uploadedImages = { 1: '', 2: '', 3: '' };
+        let submittedRecords = [];
+        const SK_SERKAM_SVG_LOGO = `
+        <svg viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+            <!-- Riben Bawah Kuning -->
+            <path d="M18 158 L46 146 L52 178 L110 198 L168 178 L174 146 L202 158 L190 176 L202 192 L162 188 Q110 214 58 188 L18 192 L30 176 Z" fill="#FDE047" stroke="#000000" stroke-width="5" stroke-linejoin="round"/>
+            <text x="58" y="182" font-family="Arial, sans-serif" font-size="13" font-weight="800" fill="#000" transform="rotate(24 58 182)">SERKAM</text>
+            <text x="128" y="198" font-family="Arial, sans-serif" font-size="13" font-weight="800" fill="#000" transform="rotate(-24 128 198)">MELAKA</text>
+            <!-- Perisai Utama -->
+            <path d="M32 28 Q75 44 110 16 Q145 44 188 28 Q186 116 164 150 Q140 180 110 192 Q80 180 56 150 Q34 116 32 28 Z" fill="#232B85" stroke="#000000" stroke-width="6" stroke-linejoin="round"/>
+            <!-- Bahagian Segi Tiga Kuning Atas Kanan -->
+            <path d="M34 86 L186 30 Q186 60 180 86 Z" fill="#FDE047" stroke="#000000" stroke-width="3"/>
+            <!-- Garisan Pemisah -->
+            <line x1="34" y1="86" x2="180" y2="86" stroke="#000000" stroke-width="3"/>
+            <!-- Buku Terbuka Putih -->
+            <g transform="translate(88, 34)">
+                <path d="M0 10 Q11 4 22 10 L22 30 Q11 24 0 30 Z" fill="#FFFFFF" stroke="#000" stroke-width="3"/>
+                <path d="M22 10 Q33 4 44 10 L44 30 Q33 24 22 30 Z" fill="#FFFFFF" stroke="#000" stroke-width="3"/>
+                <line x1="22" y1="10" x2="22" y2="30" stroke="#000" stroke-width="2.5"/>
+            </g>
+            <!-- Teks USAHA JAYA -->
+            <text x="110" y="108" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="800" fill="#FFFFFF" letter-spacing="1">USAHA JAYA</text>
+            <!-- Tangkai Padi Kiri & Kanan -->
+            <g fill="#FDE047" stroke="#000" stroke-width="1.5">
+                <path d="M108 175 C70 165, 58 140, 68 112 C62 126, 62 152, 108 175 Z"/>
+                <ellipse cx="66" cy="122" rx="4" ry="8" transform="rotate(-25 66 122)"/>
+                <ellipse cx="65" cy="136" rx="4" ry="8" transform="rotate(-38 65 136)"/>
+                <ellipse cx="69" cy="150" rx="4" ry="8" transform="rotate(-52 69 150)"/>
+                <ellipse cx="79" cy="162" rx="4" ry="8" transform="rotate(-65 79 162)"/>
+                <ellipse cx="92" cy="170" rx="4" ry="8" transform="rotate(-75 92 170)"/>
+                <path d="M112 175 C150 165, 162 140, 152 112 C158 126, 158 152, 112 175 Z"/>
+                <ellipse cx="154" cy="122" rx="4" ry="8" transform="rotate(25 154 122)"/>
+                <ellipse cx="155" cy="136" rx="4" ry="8" transform="rotate(38 155 136)"/>
+                <ellipse cx="151" cy="150" rx="4" ry="8" transform="rotate(52 151 150)"/>
+                <ellipse cx="141" cy="162" rx="4" ry="8" transform="rotate(65 141 162)"/>
+                <ellipse cx="128" cy="170" rx="4" ry="8" transform="rotate(75 128 170)"/>
+            </g>
+            <!-- Huruf sKs -->
+            <text x="110" y="156" text-anchor="middle" font-family="Arial Narrow, Arial, sans-serif" font-size="44" font-weight="900" fill="#FFFFFF" letter-spacing="-2">sKs</text>
+        </svg>`;
+
+        function renderLogoEverywhere(htmlContent) {
+            ['header-logo-container', 'card-logo-container', 'p-logo-container'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.innerHTML = htmlContent;
+            });
+        }
+
+        function handleCustomLogo(input) {
+            const file = input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                renderLogoEverywhere(`<img src="${e.target.result}" alt="Logo SK Serkam" class="w-full h-full object-contain">`);
+                showToast('Logo alternatif berjaya dikemas kini.');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removeImage(slot) {
+            uploadedImages[slot] = '';
+            document.getElementById(`img-input-${slot}`).value = '';
+            const preview = document.getElementById(`img-preview-${slot}`);
+            preview.src = '';
+            preview.classList.add('hidden');
+            document.getElementById(`img-placeholder-${slot}`).classList.remove('hidden');
+            document.getElementById(`remove-img-${slot}`).classList.add('hidden');
+        }
+
+        function handleImageUpload(slot, input) {
+            const file = input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                uploadedImages[slot] = e.target.result;
+                const preview = document.getElementById(`img-preview-${slot}`);
+                preview.src = e.target.result;
+                preview.classList.remove('hidden');
+                document.getElementById(`img-placeholder-${slot}`).classList.add('hidden');
+                document.getElementById(`remove-img-${slot}`).classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // ============================================================
+        // PILIHAN KATEGORI UNIT
+        // ============================================================
+        const UNIT_SUGGESTIONS = {
+            'Unit Beruniform': ['BSMM', 'Pengakap', 'TKRS', 'PPIM'],
+            'Kelab & Persatuan': ['STEM', 'Doktor Muda', 'Kelab Pencegahan Jenayah', 'Kelab Rukun Negara & ERT'],
+            'Sukan & Permainan': ['Bola Tampar', 'Bola Baling', 'Bola Jaring', 'Sepak Takraw'],
+            'Rumah Sukan': ['Rumah Merah', 'Rumah Biru', 'Rumah Hijau', 'Rumah Kuning']
+        };
+
+        function selectKategori(kat) {
+            currentKategori = kat;
+            document.querySelectorAll('.kat-btn').forEach(btn => {
+                const isSelected = btn.dataset.kat === kat;
+                if (isSelected) {
+                    btn.className = 'kat-btn p-3.5 rounded-xl border-2 border-navy-700 bg-navy-50 text-navy-900 font-semibold text-sm flex flex-col items-center justify-center gap-2 transition hover:shadow-md';
+                    btn.querySelector('i').className = btn.querySelector('i').className.replace('text-slate-500', 'text-navy-700');
+                } else {
+                    btn.className = 'kat-btn p-3.5 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-semibold text-sm flex flex-col items-center justify-center gap-2 transition hover:border-navy-300 hover:bg-slate-50';
+                    btn.querySelector('i').className = btn.querySelector('i').className.replace('text-navy-700', 'text-slate-500');
+                }
+            });
+
+            // Kemas kini cadangan nama unit
+            const datalist = document.getElementById('unit-suggestions');
+            const suggestions = UNIT_SUGGESTIONS[kat] || [];
+            if (datalist) {
+                datalist.innerHTML = suggestions.map(u => `<option value="${u}">`).join('');
+            }
+
+            // Jika nama unit semasa tidak sepadan dengan kategori baharu, kosongkan supaya mudah pilih semula
+            const unitInput = document.getElementById('nama-unit');
+            if (unitInput && unitInput.value.trim() !== '') {
+                const isValidForNewKat = suggestions.some(s => s.toLowerCase() === unitInput.value.trim().toLowerCase());
+                if (!isValidForNewKat) {
+                    unitInput.value = '';
+                }
+            }
+            updateClearUnitBtn();
+
+            // Tapis semula dropdown tarikh mengikut kategori
+            populateDatesDropdown();
+            if (document.getElementById('tarikh-dropdown').value) {
+                matchAttendanceData();
+            }
+        }
+
+        function onUnitInput() {
+            updateClearUnitBtn();
+            matchAttendanceData();
+        }
+
+        function updateClearUnitBtn() {
+            const input = document.getElementById('nama-unit');
+            const btn = document.getElementById('clear-unit-btn');
+            if (!input || !btn) return;
+            if (input.value.trim() !== '') {
+                btn.classList.remove('hidden');
+            } else {
+                btn.classList.add('hidden');
+            }
+        }
+
+        function clearUnitSelection() {
+            const input = document.getElementById('nama-unit');
+            input.value = '';
+            updateClearUnitBtn();
+            input.focus();
+            matchAttendanceData();
+        }
+
+        // ============================================================
+        // FUNGSI PARSE CSV & MUAT TURUN GOOGLE SHEET TARIKH
+        // ============================================================
+        function parseCSV(text) {
+            const rows = [];
+            let currentRow = [];
+            let currentVal = '';
+            let inQuotes = false;
+
+            for (let i = 0; i < text.length; i++) {
+                const char = text[i];
+                const nextChar = text[i + 1];
+
+                if (inQuotes) {
+                    if (char === '"' && nextChar === '"') {
+                        currentVal += '"';
+                        i++;
+                    } else if (char === '"') {
+                        inQuotes = false;
+                    } else {
+                        currentVal += char;
+                    }
+                } else {
+                    if (char === '"') {
+                        inQuotes = true;
+                    } else if (char === ',') {
+                        currentRow.push(currentVal);
+                        currentVal = '';
+                    } else if (char === '\r' && nextChar === '\n') {
+                        currentRow.push(currentVal);
+                        rows.push(currentRow);
+                        currentRow = [];
+                        currentVal = '';
+                        i++;
+                    } else if (char === '\n' || char === '\r') {
+                        currentRow.push(currentVal);
+                        rows.push(currentRow);
+                        currentRow = [];
+                        currentVal = '';
+                    } else {
+                        currentVal += char;
+                    }
+                }
+            }
+            if (currentVal !== '' || currentRow.length > 0) {
+                currentRow.push(currentVal);
+                rows.push(currentRow);
+            }
+            return rows.filter(r => r.some(cell => cell.trim() !== ''));
+        }
+
+        async function loadAllSheets() {
+            await Promise.all([
+                loadDatesSheet(),
+                loadTeachersSheet(),
+                loadAttendanceSheet()
+            ]);
+            if (document.getElementById('tarikh-dropdown').value) {
+                matchAttendanceData();
+            }
+        }
+
+        async function loadDatesSheet() {
+            const statusEl = document.getElementById('status-dates');
+            statusEl.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-navy-600"></i> Memuatkan Tarikh Perjumpaan...`;
+            try {
+                const res = await fetch(DATES_SHEET_URL, { cache: 'no-store' });
+                if (!res.ok) throw new Error('Ralat rangkaian');
+                const csvText = await res.text();
+                const rows = parseCSV(csvText);
+                allDatesData = [];
+                // Susunan kolum: KATEGORI, BIL_PERJUMPAAN, TARIKH, CATATAN
+                for (let i = 1; i < rows.length; i++) {
+                    const kategori = (rows[i][0] || '').trim();
+                    const bil = (rows[i][1] || '').trim();
+                    const tarikh = (rows[i][2] || '').trim();
+                    const catatan = (rows[i][3] || '').trim();
+                    if (tarikh) {
+                        allDatesData.push({ kategori, bil, tarikh, catatan });
+                    }
+                }
+                statusEl.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600"></i> Tarikh: <strong>${allDatesData.length}</strong> rekod (Live Sheet)`;
+                populateDatesDropdown();
+            } catch (err) {
+                statusEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-500"></i> Tarikh: Gagal dimuat (Semak internet/CORS)`;
+            }
+        }
+
+        function populateDatesDropdown() {
+            const dropdown = document.getElementById('tarikh-dropdown');
+            if (!dropdown) return;
+            const prevValue = dropdown.value;
+
+            const katNorm = currentKategori.toLowerCase().replace(/[^a-z]/g, '');
+            const filtered = allDatesData.filter(item => {
+                if (!item.kategori) return true;
+                const itemKatNorm = item.kategori.toLowerCase().replace(/[^a-z]/g, '');
+                if (katNorm.includes('beruniform') && itemKatNorm.includes('beruniform')) return true;
+                if (katNorm.includes('kelab') && (itemKatNorm.includes('kelab') || itemKatNorm.includes('persatuan'))) return true;
+                if (katNorm.includes('sukanpermainan') && (itemKatNorm.includes('sukan') || itemKatNorm.includes('permainan')) && !itemKatNorm.includes('rumah')) return true;
+                if (katNorm.includes('rumah') && itemKatNorm.includes('rumah')) return true;
+                return itemKatNorm === katNorm;
+            });
+
+            const listToUse = filtered.length > 0 ? filtered : allDatesData;
+
+            dropdown.innerHTML = `<option value="">-- Pilih Tarikh Perjumpaan --</option>` +
+                listToUse.map(item => {
+                    const label = item.bil ? `${item.tarikh} (${item.bil})` : item.tarikh;
+                    return `<option value="${item.tarikh}" data-bil="${item.bil}" data-catatan="${item.catatan}">${label}</option>`;
+                }).join('');
+
+            if (prevValue && listToUse.some(item => item.tarikh === prevValue)) {
+                dropdown.value = prevValue;
+            }
+        }
+
+        function onTarikhSelected() {
+            const dropdown = document.getElementById('tarikh-dropdown');
+            const val = dropdown.value;
+            const hariInput = document.getElementById('hari-auto');
+            const bilInput = document.getElementById('bil-perjumpaan');
+            const catatanEl = document.getElementById('tarikh-catatan');
+
+            if (!val) {
+                hariInput.value = '';
+                catatanEl.classList.add('hidden');
+                matchAttendanceData();
+                return;
+            }
+
+            const selectedOpt = dropdown.options[dropdown.selectedIndex];
+            const bil = selectedOpt?.dataset?.bil || '';
+            const catatan = selectedOpt?.dataset?.catatan || '';
+
+            if (bil) bilInput.value = bil;
+
+            if (catatan) {
+                catatanEl.querySelector('span').textContent = catatan;
+                catatanEl.classList.remove('hidden');
+            } else {
+                catatanEl.classList.add('hidden');
+            }
+
+            // Jana hari automatik dalam Bahasa Melayu
+            const key = normalizeDateKey(val);
+            const parts = key.split('-');
+            if (parts.length === 3) {
+                const dt = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+                const daysMY = ['AHAD', 'ISNIN', 'SELASA', 'RABU', 'KHAMIS', 'JUMAAT', 'SABTU'];
+                hariInput.value = !isNaN(dt.getTime()) ? daysMY[dt.getDay()] : '';
+            } else {
+                hariInput.value = '';
+            }
+
+            matchAttendanceData();
+        }
+
+        function formatTime12h(timeStr) {
+            if (!timeStr) return '';
+            const [hStr, mStr] = timeStr.split(':');
+            let h = parseInt(hStr, 10);
+            const ampm = h >= 12 ? 'PTG' : 'PG';
+            h = h % 12 || 12;
+            return `${h}:${mStr} ${ampm}`;
+        }
+
+        async function loadTeachersSheet() {
+            const statusEl = document.getElementById('status-teachers');
+            statusEl.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-navy-600"></i> Memuatkan Senarai Guru...`;
+            try {
+                const res = await fetch(TEACHERS_SHEET_URL, { cache: 'no-store' });
+                if (!res.ok) throw new Error('Ralat rangkaian');
+                const csvText = await res.text();
+                const rows = parseCSV(csvText);
+                allTeachersData = [];
+                for (let i = 1; i < rows.length; i++) {
+                    const name = (rows[i][0] || '').trim();
+                    if (name && !allTeachersData.includes(name)) {
+                        allTeachersData.push(name);
+                    }
+                }
+                statusEl.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600"></i> Guru: <strong>${allTeachersData.length}</strong> nama (Live Sheet)`;
+            } catch (err) {
+                statusEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-500"></i> Guru: Gagal dimuat (Semak internet/CORS)`;
+            }
+        }
+
+        // Autocomplete & Multi-Select Guru
+        const teacherSearchInput = document.getElementById('teacher-search');
+        const teacherSuggestionsBox = document.getElementById('teacher-suggestions');
+
+        if (teacherSearchInput) {
+            teacherSearchInput.addEventListener('input', () => {
+                const q = teacherSearchInput.value.trim().toLowerCase();
+                if (!q) {
+                    teacherSuggestionsBox.classList.add('hidden');
+                    return;
+                }
+                const matches = allTeachersData.filter(name =>
+                    name.toLowerCase().includes(q) && !selectedTeachers.includes(name)
+                ).slice(0, 20);
+
+                if (matches.length === 0) {
+                    teacherSuggestionsBox.innerHTML = `<div class="px-4 py-2.5 text-xs text-slate-400 italic">Tiada cadangan ditemui. Tekan "Tambah Manual".</div>`;
+                } else {
+                    teacherSuggestionsBox.innerHTML = matches.map(name => `
+                        <button type="button" onclick="addTeacher('${name.replace(/'/g, "\\'")}')" class="w-full text-left px-4 py-2.5 text-sm hover:bg-navy-50 text-slate-700 hover:text-navy-900 flex items-center justify-between transition">
+                            <span>${name}</span>
+                            <i class="fa-solid fa-plus text-xs text-navy-600"></i>
+                        </button>
+                    `).join('');
+                }
+                teacherSuggestionsBox.classList.remove('hidden');
+            });
+
+            teacherSearchInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addManualTeacher();
+                }
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!teacherSearchInput.contains(e.target) && !teacherSuggestionsBox.contains(e.target)) {
+                    teacherSuggestionsBox.classList.add('hidden');
+                }
+            });
+        }
+
+        function addTeacher(name) {
+            const clean = name.trim();
+            if (!clean || selectedTeachers.includes(clean)) return;
+            selectedTeachers.push(clean);
+            teacherSearchInput.value = '';
+            teacherSuggestionsBox.classList.add('hidden');
+            renderSelectedTeachers();
+        }
+
+        function addManualTeacher() {
+            const val = teacherSearchInput.value.trim();
+            if (!val) return;
+            addTeacher(val);
+        }
+
+        function removeTeacher(index) {
+            selectedTeachers.splice(index, 1);
+            renderSelectedTeachers();
+        }
+
+        function renderSelectedTeachers() {
+            const container = document.getElementById('selected-teachers');
+            const badge = document.getElementById('teacher-count-badge');
+            badge.textContent = `${selectedTeachers.length} dipilih`;
+            if (selectedTeachers.length === 0) {
+                container.innerHTML = `<span class="text-xs text-slate-400 italic" id="no-teacher-placeholder">Belum ada nama guru dipilih.</span>`;
+                return;
+            }
+            container.innerHTML = selectedTeachers.map((name, idx) => `
+                <span class="inline-flex items-center gap-2 bg-navy-100 text-navy-900 border border-navy-200 px-3 py-1.5 rounded-full text-xs font-semibold">
+                    <span>${name}</span>
+                    <button type="button" onclick="removeTeacher(${idx})" class="text-navy-600 hover:text-rose-600 transition" title="Buang">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </span>
+            `).join('');
+        }
+
+        // ============================================================
+        // 300 AYAT TEMPLAT ANALISIS AKTIVITI
+        // ============================================================
+        const ANALYSIS_TEMPLATES = (() => {
+            const list = [];
+            const pembukaPositif = [
+                'Secara keseluruhannya, aktiviti perjumpaan berjalan dengan lancar dan mencapai objektif yang ditetapkan.',
+                'Pelaksanaan aktiviti kokurikulum pada hari ini menunjukkan tahap keberkesanan yang sangat memberangsangkan.',
+                'Perjumpaan kali ini berjaya dilaksanakan dengan cemerlang mengikut perancangan tahunan unit.',
+                'Murid-murid menunjukkan komitmen dan disiplin yang sangat tinggi sepanjang aktiviti dijalankan.',
+                'Suasana perjumpaan amat kondusif, harmoni dan penuh semangat berpasukan.',
+                'Semua ahli memberikan kerjasama yang padu dan mematuhi arahan guru penasihat dengan baik.',
+                'Penglibatan aktif murid dalam setiap tugasan membuktikan minat yang mendalam terhadap unit ini.',
+                'Tahap keyakinan diri dan kemahiran kepimpinan murid semakin meningkat melalui aktiviti ini.',
+                'Objektif pembelajaran kokurikulum tercapai sepenuhnya dengan penyertaan aktif majoriti ahli.',
+                'Aktiviti yang dirancang berjaya mencungkil bakat dan kreativiti murid secara menyeluruh.',
+                'Pengurusan masa yang teratur membolehkan semua slot aktiviti diselesaikan dengan sempurna.',
+                'Nilai murni dan semangat kesukanan dapat diterapkan secara semula jadi dalam kalangan ahli.'
+            ];
+            const penutupPositif = [
+                'Diharapkan momentum kecemerlangan ini dapat dikekalkan pada perjumpaan akan datang.',
+                'Tahniah kepada semua ahli atas kesungguhan dan sikap positif yang dipamerkan.',
+                'Prestasi cemerlang ini wajar diteruskan bagi mengharumkan nama sekolah.',
+                'Sokongan padu daripada guru penasihat turut menyumbang kepada kejayaan aktiviti ini.',
+                'Murid-murid kelihatan bersemangat dan tidak sabar menantikan aktiviti seterusnya.',
+                'Amalan disiplin kendiri ini memberi impak positif terhadap pembentukan sahsiah murid.',
+                'Aktiviti ini berjaya mengukuhkan hubungan silaturahim sesama ahli pelbagai tahun.',
+                'Penerapan elemen KBAT dalam aktiviti berjaya merangsang pemikiran kritis murid.',
+                'Keselamatan murid sentiasa diutamakan dan tiada sebarang insiden tidak diingini berlaku.',
+                'Secara tuntasnya, perjumpaan ini memberi pengalaman pembelajaran yang amat bermakna.'
+            ];
+            pembukaPositif.forEach(a => penutupPositif.forEach(b => list.push({ tone: 'positif', text: `${a} ${b}` })));
+
+            const pembukaSederhana = [
+                'Aktiviti perjumpaan dapat dijalankan dengan baik walaupun terdapat beberapa kekangan kecil.',
+                'Tahap penglibatan murid adalah memuaskan dan majoriti ahli memahami tugasan yang diberikan.',
+                'Pelaksanaan aktiviti berjalan mengikut jadual dengan pemantauan berterusan oleh guru penasihat.',
+                'Sebahagian besar murid dapat menguasai kemahiran asas yang diajar pada hari ini.',
+                'Kerjasama dalam kumpulan menunjukkan perkembangan yang positif namun masih boleh dipertingkatkan.',
+                'Disiplin murid berada pada tahap terkawal sepanjang sesi perjumpaan berlangsung.',
+                'Kehadiran ahli adalah sederhana dan aktiviti tetap diteruskan seperti yang dirancang.',
+                'Aktiviti berjaya diselesaikan walaupun masa yang diperuntukkan agak terhad.',
+                'Murid menunjukkan minat yang baik terhadap aktiviti praktikal berbanding sesi teori.'
+            ];
+            const penutupSederhana = [
+                'Bimbingan berterusan akan diberikan supaya tahap penguasaan murid semakin mantap.',
+                'Beberapa penambahbaikan kecil akan dilaksanakan pada sesi perjumpaan akan datang.',
+                'Guru penasihat akan mempelbagaikan kaedah penyampaian agar murid lebih teruja.',
+                'Diharapkan lebih ramai ahli dapat hadir pada perjumpaan seterusnya.',
+                'Pemantauan terhadap murid yang masih lemah akan diberi keutamaan.',
+                'Aktiviti susulan akan dijalankan bagi mengukuhkan kefahaman ahli.',
+                'Peringatan tentang ketepatan masa telah diberikan kepada semua murid.',
+                'Secara amnya, hasil perjumpaan ini adalah memuaskan dan menepati sasaran asas.',
+                'Penglibatan aktif semua ahli akan terus digalakkan pada masa hadapan.',
+                'Guru penasihat akan memastikan peralatan disediakan lebih awal sebelum sesi bermula.'
+            ];
+            pembukaSederhana.forEach(a => penutupSederhana.forEach(b => list.push({ tone: 'sederhana', text: `${a} ${b}` })));
+
+            const pembukaBaiki = [
+                'Terdapat beberapa kekangan dari segi pengurusan masa yang menyebabkan aktiviti terpaksa dipendekkan.',
+                'Sebahagian murid masih memerlukan bimbingan rapi untuk menguasai kemahiran yang diajar.',
+                'Perubahan cuaca yang tidak menentu sedikit sebanyak mengganggu kelancaran aktiviti luar.',
+                'Kelewatan beberapa orang murid hadir ke tempat perjumpaan menjejaskan permulaan aktiviti.',
+                'Kekurangan peralatan latihan menyebabkan murid perlu bergilir-gilir dalam kumpulan besar.',
+                'Tumpuan segelintir murid kurang stabil semasa sesi taklimat dijalankan.',
+                'Penguasaan teknik asas dalam kalangan ahli baharu masih berada pada tahap sederhana rendah.',
+                'Aktiviti terpaksa diubah suai ke ruang tertutup bagi menjamin keselamatan semua murid.',
+                'Penyertaan aktif hanya tertumpu kepada beberapa ahli lama manakala ahli baharu masih segan.'
+            ];
+            const penutupBaiki = [
+                'Langkah proaktif akan diambil pada perjumpaan seterusnya bagi mengatasi isu ini.',
+                'Guru penasihat akan merancang aktiviti alternatif sekiranya berlaku hujan atau cuaca buruk.',
+                'Latihan secara berkumpulan kecil akan diperbanyakkan untuk membantu murid yang masih lemah.',
+                'Surat peringatan atau makluman awal kepada ibu bapa akan dipertimbangkan bagi meningkatkan kehadiran.',
+                'Pihak unit akan memohon tambahan peralatan agar setiap ahli mendapat peluang latihan yang saksama.',
+                'Teguran membina telah diberikan kepada murid agar lebih berdisiplin dan menepati masa.',
+                'Sesi penerangan akan dipendekkan dan digantikan dengan demonstrasi interaktif.',
+                'Aktiviti pemecahan ais akan diadakan semula bagi meningkatkan keyakinan ahli baharu.',
+                'Guru penasihat akan sentiasa membuat semakan peralatan sehari sebelum perjumpaan.',
+                'Diharapkan kerjasama semua pihak dapat mempertingkatkan kualiti perjumpaan akan datang.'
+            ];
+            pembukaBaiki.forEach(a => penutupBaiki.forEach(b => list.push({ tone: 'penambahbaikan', text: `${a} ${b}` })));
+
+            return list; // Tepat 120 + 90 + 90 = 300 ayat templat
+        })();
+
+        function generateAnalysisTemplate(append = false) {
+            const tone = document.getElementById('template-tone').value;
+            const pool = tone === 'all'
+                ? ANALYSIS_TEMPLATES.map((t, i) => ({ ...t, index: i + 1 }))
+                : ANALYSIS_TEMPLATES.map((t, i) => ({ ...t, index: i + 1 })).filter(t => t.tone === tone);
+
+            if (pool.length === 0) return;
+            const picked = pool[Math.floor(Math.random() * pool.length)];
+            const textarea = document.getElementById('analisis');
+            if (append && textarea.value.trim() !== '') {
+                textarea.value = `${textarea.value.trim()}\n${picked.text}`;
+            } else {
+                textarea.value = picked.text;
+            }
+            const badge = document.getElementById('template-index-badge');
+            if (badge) badge.textContent = `Templat #${picked.index} / ${ANALYSIS_TEMPLATES.length}`;
+        }
+
+        async function loadAttendanceSheet() {
+            const statusEl = document.getElementById('status-attendance');
+            statusEl.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-navy-600"></i> Memuatkan Kehadiran...`;
+            try {
+                const res = await fetch(ATTENDANCE_SHEET_URL, { cache: 'no-store' });
+                if (!res.ok) throw new Error('Ralat rangkaian');
+                const csvText = await res.text();
+                const rows = parseCSV(csvText);
+                if (rows.length > 0) {
+                    attendanceHeaders = rows[0].map(h => h.trim().toLowerCase());
+                    allAttendanceRows = rows.slice(1);
+                    statusEl.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600"></i> Kehadiran: <strong>${allAttendanceRows.length}</strong> rekod (Live Sheet)`;
+                } else {
+                    throw new Error('Tiada data');
+                }
+            } catch (err) {
+                allAttendanceRows = [];
+                statusEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-500"></i> Kehadiran: Gagal dimuat (Semak internet/CORS)`;
+            }
+        }
+
+        function normalizeDateKey(str) {
+            if (!str) return '';
+            // Bersihkan teks masa jika ada (cth: "15/01/2027 14:30:00" atau "15/01/2027, 14:30")
+            const clean = String(str).trim().replace(/,/g, ' ').split(/\s+/);
+            const firstPart = clean[0];
+
+            // 1. Format DD/MM/YYYY atau D/M/YYYY
+            let m = firstPart.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})$/);
+            if (m) {
+                const d = parseInt(m[1], 10);
+                const mo = parseInt(m[2], 10);
+                let y = parseInt(m[3], 10);
+                if (y < 100) y += 2000;
+                return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            }
+
+            // 2. Format YYYY-MM-DD atau YYYY/MM/DD
+            m = firstPart.match(/^(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})$/);
+            if (m) {
+                return `${m[1]}-${String(parseInt(m[2], 10)).padStart(2, '0')}-${String(parseInt(m[3], 10)).padStart(2, '0')}`;
+            }
+
+            // 3. Format Teks dengan Nama Bulan (cth: "15 Jan 2027", "15 Januari 2027", "15-Mac-2027")
+            const monthMap = {
+                'jan': 1, 'januari': 1, 'january': 1,
+                'feb': 2, 'februari': 2, 'february': 2,
+                'mac': 3, 'mar': 3, 'march': 3,
+                'apr': 4, 'april': 4,
+                'mei': 5, 'may': 5,
+                'jun': 6, 'june': 6,
+                'jul': 7, 'julai': 7, 'july': 7,
+                'ogo': 8, 'ogos': 8, 'aug': 8, 'august': 8,
+                'sep': 9, 'sept': 9, 'september': 9,
+                'okt': 10, 'oktober': 10, 'oct': 10, 'october': 10,
+                'nov': 11, 'november': 11,
+                'dis': 12, 'disember': 12, 'dec': 12, 'december': 12
+            };
+            const fullClean = String(str).trim().toLowerCase().replace(/[\-\/,]/g, ' ').replace(/\s+/g, ' ');
+            const textMatch = fullClean.match(/(\d{1,2})\s+([a-z]+)\s+(\d{2,4})/);
+            if (textMatch) {
+                const d = parseInt(textMatch[1], 10);
+                const moKey = textMatch[2].slice(0, 3);
+                const mo = monthMap[textMatch[2]] || monthMap[moKey];
+                let y = parseInt(textMatch[3], 10);
+                if (y < 100) y += 2000;
+                if (mo) {
+                    return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                }
+            }
+
+            // 4. Fallback cubaan Date() JavaScript standard
+            const parsed = new Date(str);
+            if (!isNaN(parsed.getTime())) {
+                return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}-${String(parsed.getDate()).padStart(2, '0')}`;
+            }
+
+            return firstPart.toLowerCase();
+        }
+
+        function matchAttendanceData(manualTrigger = false) {
+            const tarikh = document.getElementById('tarikh-dropdown').value;
+            const unitInput = (document.getElementById('nama-unit').value || '').trim().toLowerCase();
+            const alertBox = document.getElementById('attendance-alert');
+            const foundBox = document.getElementById('attendance-found-box');
+            const extraInfo = document.getElementById('attendance-extra-info');
+
+            if (!tarikh) {
+                alertBox.classList.add('hidden');
+                foundBox.classList.add('hidden');
+                hasMatchedAttendance = false;
+                return;
+            }
+
+            const targetKey = normalizeDateKey(tarikh);
+
+            // Cari indeks kolum secara fleksibel
+            const idxTarikh = attendanceHeaders.findIndex(h => h.includes('tarikh') || h.includes('date') || h.includes('timestamp'));
+            const idxUnit = attendanceHeaders.findIndex(h =>
+                h.includes('unit') || h.includes('kelab') || h.includes('persatuan') ||
+                h.includes('sukan') || h.includes('rumah') || h.includes('uniform') ||
+                h.includes('kategori') || h.includes('aktiviti')
+            );
+            const idxStatus = attendanceHeaders.findIndex(h =>
+                h.includes('status') || h.includes('kehadiran') || h.includes('hadir')
+            );
+            const idxTidak = attendanceHeaders.findIndex(h =>
+                h.includes('tidak hadir') || h.includes('tak hadir') || h.includes('catatan') || h.includes('sebab')
+            );
+
+            // 1. Cari semua baris murid yang sepadan dengan tarikh
+            let matches = allAttendanceRows.filter(row => {
+                if (idxTarikh !== -1 && normalizeDateKey(row[idxTarikh]) === targetKey) {
+                    return true;
+                }
+                return row.some(cell => {
+                    const cellKey = normalizeDateKey(cell);
+                    return cellKey !== '' && cellKey === targetKey;
+                });
+            });
+
+            // 2. Jika nama unit diisi, tapis secara ketat mengikut semua kolum teks unit yang sepadan
+            let filteredByUnit = false;
+            if (matches.length > 0 && unitInput !== '') {
+                const unitMatches = matches.filter(r => {
+                    if (idxUnit !== -1) {
+                        const rowUnit = String(r[idxUnit] || '').trim().toLowerCase();
+                        if (rowUnit.includes(unitInput) || unitInput.includes(rowUnit)) return true;
+                    }
+                    // Fallback: semak mana-mana sel dalam baris jika tajuk kolum unit berbeza
+                    return r.some(cell => String(cell || '').trim().toLowerCase().includes(unitInput));
+                });
+                if (unitMatches.length > 0) {
+                    matches = unitMatches;
+                    filteredByUnit = true;
+                }
+            }
+
+            if (matches.length === 0) {
+                hasMatchedAttendance = false;
+                alertBox.classList.remove('hidden');
+                foundBox.classList.add('hidden');
+                document.getElementById('bil-hadir').value = '';
+                document.getElementById('jumlah-ahli').value = '';
+                calcAttendance();
+                if (manualTrigger) showToast(`Tiada data kehadiran ditemui untuk tarikh ${tarikh} (${targetKey}).`, true);
+                return;
+            }
+
+            hasMatchedAttendance = true;
+            alertBox.classList.add('hidden');
+            foundBox.classList.remove('hidden');
+
+            // Kira setiap baris murid: semua baris ialah murid berdaftar
+            let countTotal = matches.length;
+            let countHadir = 0;
+            let countTidakHadir = 0;
+            let unknownStatuses = [];
+
+            const isTidakHadirText = (txt) => {
+                const v = String(txt || '').trim().toLowerCase().replace(/\./g, '');
+                if (!v) return false;
+                return (
+                    v.includes('tidak') ||
+                    v.includes('tak ') ||
+                    v.startsWith('tak') ||
+                    v.includes('tdk') ||
+                    v === 'th' ||
+                    v === 't' ||
+                    v === 'abs' ||
+                    v.includes('absent') ||
+                    v.includes('cuti') ||
+                    v.includes('mc') ||
+                    v.includes('sakit') ||
+                    v.includes('demam') ||
+                    v.includes('uzur') ||
+                    v.includes('tiada') ||
+                    v.includes('sebab') ||
+                    v.includes('ponteng') ||
+                    v.includes('kenyataan') ||
+                    v.includes('urusan') ||
+                    v.includes('keluar') ||
+                    v.includes('wakil') ||
+                    v === 'x' ||
+                    v === '0'
+                );
+            };
+            const isHadirText = (txt) => {
+                const v = String(txt || '').trim().toLowerCase().replace(/\./g, '');
+                if (!v || isTidakHadirText(v)) return false;
+                return v === 'hadir' || v === 'h' || v === 'ya' || v === 'y' || v === '1' || v === '✓' || v === '✔';
+            };
+
+            matches.forEach(row => {
+                let classified = false;
+
+                // Utamakan kolum status/kehadiran jika dikesan
+                if (idxStatus !== -1) {
+                    const val = String(row[idxStatus] || '').trim();
+                    if (isTidakHadirText(val)) {
+                        countTidakHadir++;
+                        classified = true;
+                    } else if (isHadirText(val)) {
+                        countHadir++;
+                        classified = true;
+                    } else if (val !== '') {
+                        unknownStatuses.push(val);
+                    }
+                }
+
+                // Fallback: semak semua kolum dalam baris jika kolum status tiada atau belum dikelaskan
+                if (!classified) {
+                    const rowHasTidak = row.some(c => {
+                        const v = String(c || '').trim().toLowerCase().replace(/\./g, '');
+                        return v.includes('tidak hadir') || v.includes('tak hadir') || v === 'th' || v === 'absent' || v.includes('sakit') || v.includes('cuti') || v.includes('mc');
+                    });
+                    const rowHasHadir = row.some(c => {
+                        const v = String(c || '').trim().toLowerCase().replace(/\./g, '');
+                        return v === 'hadir' || v === 'h';
+                    });
+                    if (rowHasTidak) {
+                        countTidakHadir++;
+                    } else if (rowHasHadir) {
+                        countHadir++;
+                    }
+                }
+            });
+
+            // Jika jumlah yang berjaya dikelaskan > 0, gunakan kiraan tersebut
+            if (countHadir === 0 && countTidakHadir === 0 && countTotal > 0) {
+                document.getElementById('bil-hadir').value = '';
+                document.getElementById('jumlah-ahli').value = countTotal;
+            } else {
+                document.getElementById('bil-hadir').value = countHadir;
+                document.getElementById('jumlah-ahli').value = countTotal;
+            }
+
+            calcAttendance();
+
+            const rec = matches[0];
+            const details = [];
+            details.push(`Jumlah Rekod Murid: <strong>${countTotal}</strong>`);
+            details.push(`Hadir: <strong>${countHadir}</strong>`);
+            details.push(`Tidak Hadir: <strong>${countTidakHadir}</strong>`);
+            if (filteredByUnit) {
+                details.push(`Unit Ditapis: <strong>${unitInput.toUpperCase()}</strong>`);
+            } else if (idxUnit !== -1 && rec[idxUnit] && unitInput === '') {
+                details.push(`<em>(Taip Nama Unit seperti "STEM" untuk menapis tepat.)</em>`);
+            }
+            if (idxStatus !== -1) {
+                details.push(`Kolum Status: <strong>${attendanceHeaders[idxStatus]}</strong>`);
+            }
+            if (unknownStatuses.length > 0) {
+                details.push(`Status Lain Dikesan: <strong>${[...new Set(unknownStatuses)].join(', ')}</strong>`);
+            }
+            extraInfo.innerHTML = details.join(' &bull; ');
+
+            if (manualTrigger) showToast('Data kehadiran berjaya dikira daripada rekod murid.');
+        }
+
+        // ============================================================
+        // KEHADIRAN
+        // ============================================================
+        function calcAttendance() {
+            const hVal = document.getElementById('bil-hadir').value;
+            const jVal = document.getElementById('jumlah-ahli').value;
+            const bar = document.getElementById('bar-hadir');
+            if (hVal === '' && jVal === '') {
+                document.getElementById('peratus-hadir').textContent = '-';
+                bar.style.width = '0%';
+                bar.className = 'h-full bg-slate-400 transition-all duration-300';
+                return;
+            }
+            const hadir = parseFloat(hVal) || 0;
+            const jumlah = parseFloat(jVal) || 0;
+            const peratus = jumlah > 0 ? Math.min(100, (hadir / jumlah) * 100) : 0;
+            document.getElementById('peratus-hadir').textContent = `${peratus.toFixed(1)}%`;
+            bar.style.width = `${peratus}%`;
+            bar.className = `h-full transition-all duration-300 ${peratus >= 80 ? 'bg-emerald-500' : peratus >= 50 ? 'bg-amber-500' : 'bg-rose-500'}`;
+        }
+
+        function populatePreview() {
+            document.getElementById('p-tahun').textContent = '2027';
+            document.getElementById('p-kategori').textContent = currentKategori;
+            document.getElementById('p-nama-unit').textContent = document.getElementById('nama-unit').value.trim() || '-';
+            document.getElementById('p-bil').textContent = document.getElementById('bil-perjumpaan').value.trim() || '-';
+            document.getElementById('p-tarikh').textContent = document.getElementById('tarikh-dropdown').value || '-';
+            document.getElementById('p-hari').textContent = document.getElementById('hari-auto').value || '-';
+
+            const mMula = document.getElementById('masa-mula').value;
+            const mTamat = document.getElementById('masa-tamat').value;
+            document.getElementById('p-masa').textContent = (mMula && mTamat) ? `${formatTime12h(mMula)} - ${formatTime12h(mTamat)}` : '-';
+
+            document.getElementById('p-tempat').textContent = document.getElementById('tempat').value.trim() || '-';
+
+            const hadir = document.getElementById('bil-hadir').value;
+            const jumlah = document.getElementById('jumlah-ahli').value;
+            const peratus = document.getElementById('peratus-hadir').textContent;
+            const warnRow = document.getElementById('p-attendance-warning-row');
+
+            if (hadir === '' && jumlah === '') {
+                document.getElementById('p-kehadiran').textContent = 'Belum dimasukkan';
+                warnRow.classList.remove('hidden');
+            } else {
+                document.getElementById('p-kehadiran').textContent = `${hadir || 0} / ${jumlah || 0} orang (${peratus})`;
+                warnRow.classList.add('hidden');
+            }
+
+            document.getElementById('p-sivik').textContent = document.getElementById('sivik').value || '-';
+            document.getElementById('p-guru').textContent = selectedTeachers.length > 0 ? selectedTeachers.join(', ') : '-';
+            document.getElementById('p-aktiviti').textContent = document.getElementById('aktiviti').value.trim() || '-';
+            document.getElementById('p-analisis').textContent = document.getElementById('analisis').value.trim() || '-';
+
+            for (let i = 1; i <= 3; i++) {
+                const imgEl = document.getElementById(`p-img-${i}`);
+                const emptyEl = document.getElementById(`p-img-empty-${i}`);
+                const capEl = document.getElementById(`p-cap-${i}`);
+                if (uploadedImages[i]) {
+                    imgEl.src = uploadedImages[i];
+                    imgEl.classList.remove('hidden');
+                    emptyEl.classList.add('hidden');
+                } else {
+                    imgEl.src = '';
+                    imgEl.classList.add('hidden');
+                    emptyEl.classList.remove('hidden');
+                }
+                capEl.textContent = document.getElementById(`img-caption-${i}`).value.trim() || `Gambar ${i}`;
+            }
+
+            // Pengesahan
+            const disNama = document.getElementById('disediakan-nama').value.trim();
+            document.getElementById('p-disediakan-nama').textContent = disNama ? `(${disNama})` : '(                                       )';
+            document.getElementById('p-disediakan-jawatan').textContent = document.getElementById('disediakan-jawatan').value.trim();
+
+            const sahNama = document.getElementById('disahkan-nama').value.trim();
+            document.getElementById('p-disahkan-nama').textContent = sahNama ? `(${sahNama})` : '(                                       )';
+            document.getElementById('p-disahkan-jawatan').textContent = document.getElementById('disahkan-jawatan').value.trim();
+
+            const now = new Date();
+            document.getElementById('p-timestamp').textContent = `Tarikh cetakan: ${now.toLocaleDateString('ms-MY')} ${now.toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' })}`;
+        }
+
+        function switchView(view) {
+            const formSec = document.getElementById('form-section');
+            const recSec = document.getElementById('records-section');
+            const prevSec = document.getElementById('preview-section');
+            const tabForm = document.getElementById('tab-form-btn');
+            const tabRec = document.getElementById('tab-records-btn');
+            const tabPrev = document.getElementById('tab-preview-btn');
+
+            const activeClass = 'px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 bg-gold-500 text-navy-900 shadow';
+            const inactiveClass = 'px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white border border-white/20';
+
+            formSec.classList.add('hidden');
+            recSec.classList.add('hidden');
+            prevSec.classList.add('hidden');
+            tabForm.className = inactiveClass;
+            tabRec.className = inactiveClass;
+            tabPrev.className = inactiveClass;
+
+            if (view === 'preview') {
+                populatePreview();
+                prevSec.classList.remove('hidden');
+                tabPrev.className = activeClass;
+            } else if (view === 'records') {
+                recSec.classList.remove('hidden');
+                tabRec.className = activeClass;
+                loadSubmittedRecords();
+            } else {
+                formSec.classList.remove('hidden');
+                tabForm.className = activeClass;
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        async function submitReportToSheet() {
+            const namaUnit = document.getElementById('nama-unit').value.trim();
+            const tarikh = document.getElementById('tarikh-dropdown').value;
+            if (!namaUnit || !tarikh) {
+                showToast('Sila pilih Nama Unit dan Tarikh Perjumpaan sebelum menghantar.', true);
+                return;
+            }
+
+            const btn = document.getElementById('btn-submit-report');
+            const oriHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Menghantar ke Sheet & Drive...`;
+
+            const payload = {
+                kategori: currentKategori,
+                namaUnit: namaUnit,
+                bilPerjumpaan: document.getElementById('bil-perjumpaan').value.trim(),
+                tarikh: tarikh,
+                hari: document.getElementById('hari-auto').value.trim(),
+                masaMula: document.getElementById('masa-mula').value,
+                masaTamat: document.getElementById('masa-tamat').value,
+                tempat: document.getElementById('tempat').value.trim(),
+                bilHadir: document.getElementById('bil-hadir').value,
+                jumlahAhli: document.getElementById('jumlah-ahli').value,
+                peratusHadir: document.getElementById('peratus-hadir').textContent,
+                guruPenasihat: selectedTeachers.join(', '),
+                aktiviti: document.getElementById('aktiviti').value.trim(),
+                analisis: document.getElementById('analisis').value.trim(),
+                sivik: document.getElementById('sivik').value,
+                img1: uploadedImages[1] || '',
+                cap1: document.getElementById('img-caption-1').value.trim(),
+                img2: uploadedImages[2] || '',
+                cap2: document.getElementById('img-caption-2').value.trim(),
+                img3: uploadedImages[3] || '',
+                cap3: document.getElementById('img-caption-3').value.trim(),
+                disediakanNama: document.getElementById('disediakan-nama').value.trim(),
+                disediakanJawatan: document.getElementById('disediakan-jawatan').value.trim(),
+                disahkanNama: document.getElementById('disahkan-nama').value.trim(),
+                disahkanJawatan: document.getElementById('disahkan-jawatan').value.trim()
+            };
+
+            try {
+                await fetch(APPS_SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+                showToast('Laporan & gambar telah dihantar ke Google Sheet & Drive!');
+            } catch (err) {
+                showToast('Ralat semasa menghantar laporan. Sila semak sambungan internet.', true);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = oriHTML;
+            }
+        }
+
+        async function loadSubmittedRecords() {
+            const tbody = document.getElementById('records-table-body');
+            tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-8 text-center text-slate-500"><i class="fa-solid fa-circle-notch fa-spin mr-2 text-navy-600"></i> Memuatkan rekod penghantaran daripada Google Sheet...</td></tr>`;
+            try {
+                const res = await fetch(APPS_SCRIPT_URL + '?t=' + Date.now(), { cache: 'no-store' });
+                const data = await res.json();
+                submittedRecords = Array.isArray(data.records) ? data.records : [];
+                renderRecordsTable();
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-8 text-center text-amber-700"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Gagal memuatkan rekod. Pastikan kod Apps Script sudah di-<strong>Deploy as Web App (Anyone)</strong>.</td></tr>`;
+            }
+        }
+
+        function renderRecordsTable() {
+            const tbody = document.getElementById('records-table-body');
+            const badge = document.getElementById('records-count-badge');
+            const katFilter = (document.getElementById('filter-rec-kat').value || '').toLowerCase();
+            const search = (document.getElementById('filter-rec-search').value || '').trim().toLowerCase();
+
+            const filtered = submittedRecords.filter(r => {
+                const okKat = !katFilter || r.kategori.toLowerCase().includes(katFilter);
+                const okSearch = !search ||
+                    r.namaUnit.toLowerCase().includes(search) ||
+                    r.tarikh.toLowerCase().includes(search) ||
+                    r.bilPerjumpaan.toLowerCase().includes(search) ||
+                    r.disediakanNama.toLowerCase().includes(search);
+                return okKat && okSearch;
+            });
+
+            badge.textContent = filtered.length;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Tiada rekod penghantaran ditemui.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map((r, i) => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="px-4 py-3 font-semibold text-slate-500">${i + 1}</td>
+                    <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-navy-100 text-navy-800">${r.kategori}</span></td>
+                    <td class="px-4 py-3 font-bold text-navy-900 uppercase">${r.namaUnit || '-'}</td>
+                    <td class="px-4 py-3">${r.bilPerjumpaan || '-'}</td>
+                    <td class="px-4 py-3 whitespace-nowrap">${r.tarikh || '-'}</td>
+                    <td class="px-4 py-3 whitespace-nowrap font-semibold text-emerald-700">${r.bilHadir || 0}/${r.jumlahAhli || 0} (${r.peratusHadir || '-'})</td>
+                    <td class="px-4 py-3 text-slate-600">${r.disediakanNama || '-'}</td>
+                    <td class="px-4 py-3 text-center">
+                        <button type="button" onclick="openSavedRecord(${submittedRecords.indexOf(r)})" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-semibold transition inline-flex items-center gap-1">
+                            <i class="fa-solid fa-eye"></i> Buka / Cetak
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function openSavedRecord(index) {
+            const r = submittedRecords[index];
+            if (!r) return;
+
+            document.getElementById('p-tahun').textContent = '2027';
+            document.getElementById('p-kategori').textContent = r.kategori || '-';
+            document.getElementById('p-nama-unit').textContent = r.namaUnit || '-';
+            document.getElementById('p-bil').textContent = r.bilPerjumpaan || '-';
+            document.getElementById('p-tarikh').textContent = r.tarikh || '-';
+            document.getElementById('p-hari').textContent = r.hari || '-';
+            document.getElementById('p-masa').textContent = (r.masaMula && r.masaTamat) ? `${formatTime12h(r.masaMula)} - ${formatTime12h(r.masaTamat)}` : '-';
+            document.getElementById('p-tempat').textContent = r.tempat || '-';
+            document.getElementById('p-kehadiran').textContent = (r.bilHadir || r.jumlahAhli) ? `${r.bilHadir || 0} / ${r.jumlahAhli || 0} orang (${r.peratusHadir || '-'})` : 'Belum dimasukkan';
+            document.getElementById('p-attendance-warning-row').classList.toggle('hidden', !!(r.bilHadir || r.jumlahAhli));
+            document.getElementById('p-sivik').textContent = r.sivik || '-';
+            document.getElementById('p-guru').textContent = r.guruPenasihat || '-';
+            document.getElementById('p-aktiviti').textContent = r.aktiviti || '-';
+            document.getElementById('p-analisis').textContent = r.analisis || '-';
+
+            [1, 2, 3].forEach(num => {
+                const imgEl = document.getElementById(`p-img-${num}`);
+                const emptyEl = document.getElementById(`p-img-empty-${num}`);
+                const capEl = document.getElementById(`p-cap-${num}`);
+                const src = r[`img${num}`];
+                if (src && src.startsWith('http')) {
+                    imgEl.src = src;
+                    imgEl.classList.remove('hidden');
+                    emptyEl.classList.add('hidden');
+                } else {
+                    imgEl.src = '';
+                    imgEl.classList.add('hidden');
+                    emptyEl.classList.remove('hidden');
+                }
+                capEl.textContent = r[`cap${num}`] || `Gambar ${num}`;
+            });
+
+            document.getElementById('p-disediakan-nama').textContent = r.disediakanNama ? `(${r.disediakanNama})` : '(                                       )';
+            document.getElementById('p-disediakan-jawatan').textContent = r.disediakanJawatan || '';
+            document.getElementById('p-disahkan-nama').textContent = r.disahkanNama ? `(${r.disahkanNama})` : '(AHMAD MAHIR BIN SALLEHUDDIN)';
+            document.getElementById('p-disahkan-jawatan').textContent = r.disahkanJawatan || 'GPK Koku';
+            document.getElementById('p-timestamp').textContent = `Rekod disimpan: ${r.timestamp}`;
+
+            // Papar tab pratinjau tanpa menimpa data borang semasa
+            document.getElementById('form-section').classList.add('hidden');
+            document.getElementById('records-section').classList.add('hidden');
+            document.getElementById('preview-section').classList.remove('hidden');
+            document.getElementById('tab-preview-btn').className = 'px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 bg-gold-500 text-navy-900 shadow';
+            document.getElementById('tab-records-btn').className = 'px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white border border-white/20';
+            document.getElementById('tab-form-btn').className = 'px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white border border-white/20';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function printReport() {
+            const previewVisible = !document.getElementById('preview-section').classList.contains('hidden');
+            if (!previewVisible) {
+                populatePreview();
+            }
+
+            const printEl = document.querySelector('.print-content');
+            if (!printEl) return;
+
+            const printWindow = window.open('', '_blank');
+            if (!printWindow) {
+                showToast('Sila benarkan pop-up pelayar untuk mencetak laporan.', true);
+                return;
+            }
+
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html lang="ms">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>Cetak Laporan Perjumpaan Kokurikulum - SK Serkam</title>
+                    <style>
+                        * { box-sizing: border-box; margin: 0; padding: 0; }
+                        body {
+                            font-family: 'Inter', Arial, sans-serif;
+                            color: #0f172a;
+                            background: #ffffff;
+                            font-size: 12px;
+                            line-height: 1.45;
+                        }
+                        .a4-print-wrapper {
+                            width: 210mm;
+                            min-height: 297mm;
+                            padding: 12mm 14mm;
+                            margin: 0 auto;
+                            background: #ffffff;
+                        }
+                        .mb-1 { margin-bottom: 4px; }
+                        .mb-4 { margin-bottom: 16px; }
+                        .mb-5 { margin-bottom: 20px; }
+                        .mb-12 { margin-bottom: 48px; }
+                        .mt-1 { margin-top: 4px; }
+                        .mt-8 { margin-top: 32px; }
+                        .pt-2 { padding-top: 8px; }
+                        .pt-4 { padding-top: 16px; }
+                        .pb-3 { padding-bottom: 12px; }
+                        .px-2\\.5 { padding-left: 10px; padding-right: 10px; }
+                        .px-3 { padding-left: 12px; padding-right: 12px; }
+                        .py-1\\.5 { padding-top: 6px; padding-bottom: 6px; }
+                        .py-2\\.5 { padding-top: 10px; padding-bottom: 10px; }
+                        .p-2\\.5 { padding: 10px; }
+                        .text-center { text-align: center; }
+                        .text-xs { font-size: 11px; }
+                        .text-sm { font-size: 13px; }
+                        .text-base { font-size: 15px; }
+                        .text-lg { font-size: 17px; }
+                        .font-bold { font-weight: 700; }
+                        .font-extrabold { font-weight: 800; }
+                        .font-semibold { font-weight: 600; }
+                        .uppercase { text-transform: uppercase; }
+                        .flex { display: flex; }
+                        .flex-col { flex-direction: column; }
+                        .items-center { align-items: center; }
+                        .justify-center { justify-content: center; }
+                        .justify-between { justify-content: space-between; }
+                        .gap-2\\.5 { gap: 10px; }
+                        .gap-4 { gap: 16px; }
+                        .gap-12 { gap: 48px; }
+                        .grid { display: grid; }
+                        .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+                        .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+                        .w-full { width: 100%; }
+                        .h-full { height: 100%; }
+                        .w-16, .w-20 { width: 64px; height: 64px; }
+                        .object-cover { object-fit: cover; }
+                        .object-contain { object-fit: contain; }
+                        .hidden { display: none !important; }
+                        .whitespace-pre-wrap { white-space: pre-wrap; }
+                        .border-b-4 { border-bottom: 4px double #0f1e3d; }
+                        .border-b { border-bottom: 1px dotted #334155; }
+                        .border-t { border-top: 1px solid #cbd5e1; }
+                        .border { border: 1px solid #334155; }
+                        table { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 11px; }
+                        th, td { border: 1px solid #334155; padding: 6px 8px; vertical-align: top; }
+                        .bg-slate-100 { background-color: #f1f5f9 !important; }
+                        .bg-slate-50 { background-color: #f8fafc !important; }
+                        .bg-navy-900 { background-color: #0f1e3d !important; color: #ffffff !important; }
+                        .bg-amber-50 { background-color: #fffbeb !important; color: #78350f !important; }
+                        .text-navy-900 { color: #0f1e3d; }
+                        .text-navy-800 { color: #1e3a8a; }
+                        .text-slate-600 { color: #475569; }
+                        .text-slate-700 { color: #334155; }
+                        .text-slate-400 { color: #94a3b8; }
+                        .aspect-\\[4\\/3\\] { aspect-ratio: 4 / 3; overflow: hidden; }
+                        img { max-width: 100%; display: block; }
+                        .page-break-inside-avoid { break-inside: avoid; page-break-inside: avoid; }
+                        @media print {
+                            @page { size: A4 portrait; margin: 10mm; }
+                            body {
+                                -webkit-print-color-adjust: exact !important;
+                                print-color-adjust: exact !important;
+                            }
+                            .a4-print-wrapper {
+                                width: 100%;
+                                min-height: auto;
+                                padding: 0;
+                                margin: 0;
+                            }
+                        }
+                    </style>
+                </head>
+                <body>
+                    <div class="a4-print-wrapper">
+                        ${printEl.innerHTML}
+                    </div>
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+            printWindow.focus();
+            setTimeout(() => {
+                printWindow.print();
+            }, 300);
+        }
+
+        function resetForm() {
+            document.getElementById('nama-unit').value = '';
+            document.getElementById('tarikh-dropdown').value = '';
+            document.getElementById('hari-auto').value = '';
+            document.getElementById('bil-perjumpaan').value = '';
+            document.getElementById('tempat').value = '';
+            document.getElementById('aktiviti').value = '';
+            document.getElementById('analisis').value = '';
+            document.getElementById('sivik').value = '';
+            document.getElementById('tarikh-catatan').classList.add('hidden');
+            selectedTeachers = [];
+            renderSelectedTeachers();
+            for (let i = 1; i <= 3; i++) {
+                removeImage(i);
+                document.getElementById(`img-caption-${i}`).value = '';
+            }
+            showToast('Borang telah diset semula.');
+        }
+
+        function showToast(msg, isWarning = false) {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            document.getElementById('toast-msg').textContent = msg;
+            icon.className = isWarning ? 'fa-solid fa-triangle-exclamation text-amber-400 text-lg' : 'fa-solid fa-circle-check text-gold-400 text-lg';
+            toast.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3000);
+        }
+
+        // Inisialisasi semasa halaman dibuka
+        window.addEventListener('DOMContentLoaded', () => {
+            renderLogoEverywhere(SK_SERKAM_SVG_LOGO);
+            selectKategori('Unit Beruniform');
+            calcAttendance();
+            generateAnalysisTemplate(false);
+            loadAllSheets();
+        });
+    </script>
+</body>
+</html>

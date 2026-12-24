@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Carian & Analisis Kokurikulum Murid</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar for dropdown & tables */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans antialiased">
+
+    <!-- Header Navigation -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-md shadow-brand-500/20">
+                    <i data-lucide="award" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Sistem e-Kokurikulum</h1>
+                    <p class="text-xs text-slate-500 font-medium hidden sm:block">Carian Profil & Analisis Unit Murid</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <span id="statusBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                    <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                    Memuat data...
+                </span>
+                <button onclick="fetchData()" title="Muat semula data" class="p-2 text-slate-500 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition-colors">
+                    <i data-lucide="refresh-cw" class="w-4 h-4" id="refreshIcon"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- Error / Alert Message Box (No alert()) -->
+        <div id="messageBox" class="hidden mb-6 p-4 rounded-xl border flex items-start gap-3 fade-in">
+            <i data-lucide="alert-circle" class="w-5 h-5 shrink-0 mt-0.5"></i>
+            <div class="flex-1 text-sm" id="messageBoxText"></div>
+            <button onclick="document.getElementById('messageBox').classList.add('hidden')" class="text-current opacity-60 hover:opacity-100">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <!-- Tabs Navigation -->
+        <div class="flex p-1 bg-slate-200/70 rounded-xl max-w-md mb-6 sm:mb-8">
+            <button id="tabSearchBtn" onclick="switchTab('search')" class="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-semibold transition-all bg-white text-brand-700 shadow-sm">
+                <i data-lucide="search" class="w-4 h-4"></i>
+                Carian Murid
+            </button>
+            <button id="tabAnalysisBtn" onclick="switchTab('analysis')" class="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition-all">
+                <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                Analisis Unit
+            </button>
+        </div>
+
+        <!-- ==================== TAB 1: CARIAN MURID ==================== -->
+        <section id="tabSearchContent" class="fade-in space-y-6">
+            <!-- Search Card -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8">
+                <div class="max-w-2xl mx-auto text-center mb-6">
+                    <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mb-2">Semak Maklumat Kokurikulum</h2>
+                    <p class="text-sm text-slate-500">Taip nama murid di bawah dan pilih daripada cadangan yang dipaparkan untuk melihat butiran penuh.</p>
+                </div>
+
+                <div class="max-w-2xl mx-auto relative">
+                    <div class="relative flex items-center">
+                        <i data-lucide="user-search" class="w-5 h-5 text-slate-400 absolute left-4 pointer-events-none"></i>
+                        <input
+                            type="text"
+                            id="studentSearchInput"
+                            autocomplete="off"
+                            placeholder="Contoh: Ahmad, Nurul, Muhammad..."
+                            class="w-full pl-12 pr-10 py-3.5 sm:py-4 text-sm sm:text-base bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 focus:bg-white transition-all shadow-inner"
+                            oninput="handleSearchInput()"
+                            onfocus="handleSearchInput()"
+                        >
+                        <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 p-1.5 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-200 transition-colors">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+
+                    <!-- Autocomplete Dropdown -->
+                    <ul id="suggestionsList" class="hidden absolute z-20 w-full mt-2 bg-white border border-slate-200 rounded-xl shadow-xl max-h-72 overflow-y-auto divide-y divide-slate-100">
+                        <!-- Suggestions injected via JS -->
+                    </ul>
+                </div>
+
+                <!-- Quick Stats Bar -->
+                <div class="max-w-2xl mx-auto mt-6 pt-5 border-t border-slate-100 flex flex-wrap justify-center gap-4 sm:gap-8 text-xs sm:text-sm text-slate-500">
+                    <div class="flex items-center gap-1.5">
+                        <i data-lucide="users" class="w-4 h-4 text-brand-500"></i>
+                        <span>Jumlah Murid: <strong id="statTotalStudents" class="text-slate-800">0</strong></span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <i data-lucide="graduation-cap" class="w-4 h-4 text-emerald-500"></i>
+                        <span>Jumlah Kelas: <strong id="statTotalClasses" class="text-slate-800">0</strong></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Selected Student Profile Card -->
+            <div id="studentProfileCard" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden fade-in">
+                <div class="bg-gradient-to-r from-brand-600 to-brand-800 px-6 py-6 sm:px-8 sm:py-8 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex items-center gap-4">
+                        <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center text-xl sm:text-2xl font-bold shrink-0 border border-white/30" id="profileInitials">
+                            AM
+                        </div>
+                        <div>
+                            <h3 class="text-xl sm:text-2xl font-bold tracking-tight" id="profileName">-</h3>
+                            <div class="flex flex-wrap items-center gap-2 mt-1.5 text-brand-100 text-xs sm:text-sm">
+                                <span class="inline-flex items-center gap-1 bg-white/15 px-2.5 py-0.5 rounded-full">
+                                    <i data-lucide="school" class="w-3.5 h-3.5"></i>
+                                    Kelas: <strong id="profileClass" class="text-white">-</strong>
+                                </span>
+                                <span class="inline-flex items-center gap-1 bg-white/15 px-2.5 py-0.5 rounded-full">
+                                    <i data-lucide="user" class="w-3.5 h-3.5"></i>
+                                    <span id="profileGender">-</span>
+                                </span>
+                                <span class="inline-flex items-center gap-1 bg-white/15 px-2.5 py-0.5 rounded-full">
+                                    No. Bil: <span id="profileNo">-</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Koko Units Grid -->
+                <div class="p-6 sm:p-8 grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+                    <!-- Unit Beruniform -->
+                    <div class="p-5 rounded-xl bg-blue-50/70 border border-blue-100 flex flex-col gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+                                <i data-lucide="shield" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs font-semibold uppercase tracking-wider text-blue-600">Unit Beruniform</p>
+                            </div>
+                        </div>
+                        <p class="text-base sm:text-lg font-bold text-slate-800 mt-1" id="profileUniform">-</p>
+                    </div>
+
+                    <!-- Sukan & Permainan -->
+                    <div class="p-5 rounded-xl bg-emerald-50/70 border border-emerald-100 flex flex-col gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                                <i data-lucide="trophy" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs font-semibold uppercase tracking-wider text-emerald-600">Sukan & Permainan</p>
+                            </div>
+                        </div>
+                        <p class="text-base sm:text-lg font-bold text-slate-800 mt-1" id="profileSports">-</p>
+                    </div>
+
+                    <!-- Kelab & Persatuan -->
+                    <div class="p-5 rounded-xl bg-violet-50/70 border border-violet-100 flex flex-col gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-lg bg-violet-100 text-violet-600 flex items-center justify-center shrink-0">
+                                <i data-lucide="users-round" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs font-semibold uppercase tracking-wider text-violet-600">Kelab & Persatuan</p>
+                            </div>
+                        </div>
+                        <p class="text-base sm:text-lg font-bold text-slate-800 mt-1" id="profileClub">-</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Empty State before search -->
+            <div id="searchEmptyState" class="text-center py-12 px-4">
+                <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center">
+                    <i data-lucide="search-check" class="w-8 h-8"></i>
+                </div>
+                <p class="text-slate-500 text-sm">Mula menaip nama murid di ruangan carian di atas untuk memaparkan maklumat.</p>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: ANALISIS UNIT KOKO ==================== -->
+        <section id="tabAnalysisContent" class="hidden fade-in space-y-6">
+            <!-- Filters Panel -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="filter" class="w-5 h-5 text-brand-600"></i>
+                        Penapis Analisis Unit
+                    </h2>
+                    <div class="flex items-center gap-3 self-start sm:self-auto">
+                        <button onclick="resetFilters()" class="text-xs font-medium text-brand-600 hover:text-brand-800 hover:underline">
+                            Set semula penapis
+                        </button>
+                        <button onclick="printReport()" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors">
+                            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                            Cetak
+                        </button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label for="filterCategory" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Kategori Unit</label>
+                        <select id="filterCategory" onchange="onCategoryChange()" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all">
+                            <option value="uniform">Unit Beruniform</option>
+                            <option value="sports">Sukan & Permainan</option>
+                            <option value="club">Kelab & Persatuan</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="filterUnit" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Nama Unit</label>
+                        <select id="filterUnit" onchange="renderAnalysis()" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all">
+                            <option value="ALL">Semua Unit</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="filterClass" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Kelas</label>
+                        <select id="filterClass" onchange="renderAnalysis()" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all">
+                            <option value="ALL">Semua Kelas</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Print Content Wrapper -->
+            <div class="print-content space-y-6">
+                <!-- Tajuk Laporan (Khas untuk paparan cetakan) -->
+                <div class="hidden print-only-header text-center mb-4">
+                    <h2 class="text-xl font-bold text-slate-900" id="printReportTitle">Laporan Analisis Kokurikulum Murid</h2>
+                    <p class="text-xs text-slate-500" id="printFilterSummary"></p>
+                </div>
+
+                <!-- Summary Metric Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Jumlah Murid</p>
+                            <p class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1" id="metricTotal">0</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
+                            <i data-lucide="users" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Lelaki (L)</p>
+                            <p class="text-2xl sm:text-3xl font-bold text-blue-600 mt-1" id="metricMale">0</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                            <i data-lucide="user" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Perempuan (P)</p>
+                            <p class="text-2xl sm:text-3xl font-bold text-rose-600 mt-1" id="metricFemale">0</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                            <i data-lucide="user" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+                </div>
+
+            <!-- Bar Breakdown by Unit -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                <h3 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+                    <i data-lucide="pie-chart" class="w-4 h-4 text-brand-600"></i>
+                    Taburan Keahlian Mengikut Unit
+                </h3>
+                <div id="unitBreakdownContainer" class="space-y-3">
+                    <!-- Progress bars injected via JS -->
+                </div>
+            </div>
+
+            <!-- Filtered Student List Table -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="px-5 py-4 sm:px-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <h3 class="text-base font-bold text-slate-900">Senarai Nama Murid</h3>
+                    <span class="text-xs font-medium text-slate-500 bg-slate-100 px-3 py-1 rounded-full" id="tableCountBadge">0 rekod ditemui</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                                <th class="py-3 px-4 font-semibold w-12">Bil</th>
+                                <th class="py-3 px-4 font-semibold">Nama Murid</th>
+                                <th class="py-3 px-4 font-semibold">Kelas</th>
+                                <th class="py-3 px-4 font-semibold">Jantina</th>
+                                <th class="py-3 px-4 font-semibold">Unit Beruniform</th>
+                                <th class="py-3 px-4 font-semibold">Sukan & Permainan</th>
+                                <th class="py-3 px-4 font-semibold">Kelab & Persatuan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="analysisTableBody" class="divide-y divide-slate-100 text-sm">
+                            <!-- Rows injected via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            </div> <!-- End .print-content -->
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-5 mt-auto">
+        <div class="max-w-6xl mx-auto px-4 text-center text-xs text-slate-400">
+            Data disegerakkan secara langsung daripada Google Sheets &bull; Sistem Pengurusan Maklumat Kokurikulum
+        </div>
+    </footer>
+
+    <!-- Application Logic -->
+    <script>
+        // URL CSV Google Sheet
+        const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTqRJosbjPgDCE3JrvRE-7B0QhHzPj4S_KZRr0CCKteLrosBtuMZVAJobeaXn6J_i0jyC9WmjQb-_kz/pub?gid=271425043&single=true&output=csv";
+
+        // Global state
+        let allStudents = [];
+        let uniqueClasses = [];
+        let uniqueUnits = {
+            uniform: [],
+            sports: [],
+            club: []
+        };
+
+        // Initialize Lucide icons on load
+        window.onload = function() {
+            lucide.createIcons();
+            fetchData();
+
+            // Close autocomplete dropdown when clicking outside
+            document.addEventListener('click', function(e) {
+                const input = document.getElementById('studentSearchInput');
+                const list = document.getElementById('suggestionsList');
+                if (!input.contains(e.target) && !list.contains(e.target)) {
+                    list.classList.add('hidden');
+                }
+            });
+        };
+
+        // Show message box instead of alert()
+        function showMessage(text, type = 'error') {
+            const box = document.getElementById('messageBox');
+            const textEl = document.getElementById('messageBoxText');
+            box.classList.remove('hidden', 'bg-red-50', 'border-red-200', 'text-red-700', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-700');
+
+            if (type === 'error') {
+                box.classList.add('bg-red-50', 'border-red-200', 'text-red-700');
+            } else {
+                box.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-700');
+            }
+            textEl.textContent = text;
+        }
+
+        // Update header status badge
+        function updateStatusBadge(state, text) {
+            const badge = document.getElementById('statusBadge');
+            badge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ";
+            if (state === 'loading') {
+                badge.className += "bg-amber-50 text-amber-700 border-amber-200";
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>${text}`;
+            } else if (state === 'success') {
+                badge.className += "bg-emerald-50 text-emerald-700 border-emerald-200";
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span>${text}`;
+            } else {
+                badge.className += "bg-red-50 text-red-700 border-red-200";
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500"></span>${text}`;
+            }
+        }
+
+        // Robust CSV line parser (handles commas inside quotes)
+        function parseCSVLine(line) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+
+            for (let i = 0; i < line.length; i++) {
+                const char = line[i];
+                if (char === '"') {
+                    if (inQuotes && line[i + 1] === '"') {
+                        current += '"';
+                        i++;
+                    } else {
+                        inQuotes = !inQuotes;
+                    }
+                } else if (char === ',' && !inQuotes) {
+                    result.push(current.trim());
+                    current = '';
+                } else {
+                    current += char;
+                }
+            }
+            result.push(current.trim());
+            return result;
+        }
+
+        // Fetch data from Google Sheets CSV
+        async function fetchData() {
+            const refreshIcon = document.getElementById('refreshIcon');
+            refreshIcon.classList.add('animate-spin');
+            updateStatusBadge('loading', 'Memuat data...');
+
+            try {
+                // Add timestamp to bypass cache
+                const response = await fetch(`${SHEET_CSV_URL}&t=${new Date().getTime()}`);
+                if (!response.ok) {
+                    throw new Error(`Ralat rangkaian: ${response.status}`);
+                }
+                const csvText = await response.text();
+                processCSVData(csvText);
+                updateStatusBadge('success', `${allStudents.length} Rekod Aktif`);
+            } catch (error) {
+                console.error("Gagal memuat turun data CSV:", error);
+                updateStatusBadge('error', 'Gagal Memuat Data');
+                showMessage("Tidak dapat memuat turun data daripada Google Sheets. Pastikan sambungan internet aktif dan pautan Google Sheet telah diterbitkan ke web (Publish to web).");
+            } finally {
+                refreshIcon.classList.remove('animate-spin');
+            }
+        }
+
+        // Process parsed CSV into structured array
+        // Susunan column: BILANGAN, NAMA MURID, KELAS, UNIT BERUNIFORM, SUKAN PERMAINAN, KELAB PERSATUAN, JANTINA
+        function processCSVData(csvText) {
+            const lines = csvText.split(/\r?\n/).filter(line => line.trim() !== '');
+            if (lines.length < 2) {
+                showMessage("Fail CSV tidak mengandungi rekod murid.");
+                return;
+            }
+
+            allStudents = [];
+            const classSet = new Set();
+            const uniformSet = new Set();
+            const sportsSet = new Set();
+            const clubSet = new Set();
+
+            // Skip header row (index 0)
+            for (let i = 1; i < lines.length; i++) {
+                const cols = parseCSVLine(lines[i]);
+                // Pastikan ada sekurang-kurangnya Nama Murid (index 1)
+                if (cols.length >= 2 && cols[1].trim() !== '') {
+                    const student = {
+                        bil: cols[0] || String(i),
+                        nama: cols[1].trim(),
+                        kelas: (cols[2] || 'Tiada').trim(),
+                        uniform: (cols[3] || 'Tiada').trim(),
+                        sports: (cols[4] || 'Tiada').trim(),
+                        club: (cols[5] || 'Tiada').trim(),
+                        jantina: (cols[6] || '-').trim().toUpperCase()
+                    };
+                    allStudents.push(student);
+
+                    if (student.kelas && student.kelas !== 'Tiada') classSet.add(student.kelas);
+                    if (student.uniform && student.uniform !== 'Tiada') uniformSet.add(student.uniform);
+                    if (student.sports && student.sports !== 'Tiada') sportsSet.add(student.sports);
+                    if (student.club && student.club !== 'Tiada') clubSet.add(student.club);
+                }
+            }
+
+            uniqueClasses = Array.from(classSet).sort();
+            uniqueUnits.uniform = Array.from(uniformSet).sort();
+            uniqueUnits.sports = Array.from(sportsSet).sort();
+            uniqueUnits.club = Array.from(clubSet).sort();
+
+            // Update quick stats on Search tab
+            document.getElementById('statTotalStudents').textContent = allStudents.length;
+            document.getElementById('statTotalClasses').textContent = uniqueClasses.length;
+
+            // Populate filters on Analysis tab
+            populateClassFilter();
+            onCategoryChange();
+        }
+
+        // ==================== TAB SWITCHING ====================
+        function switchTab(tab) {
+            const searchBtn = document.getElementById('tabSearchBtn');
+            const analysisBtn = document.getElementById('tabAnalysisBtn');
+            const searchContent = document.getElementById('tabSearchContent');
+            const analysisContent = document.getElementById('tabAnalysisContent');
+
+            if (tab === 'search') {
+                searchBtn.className = "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-semibold transition-all bg-white text-brand-700 shadow-sm";
+                analysisBtn.className = "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition-all";
+                searchContent.classList.remove('hidden');
+                analysisContent.classList.add('hidden');
+            } else {
+                analysisBtn.className = "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-semibold transition-all bg-white text-brand-700 shadow-sm";
+                searchBtn.className = "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition-all";
+                analysisContent.classList.remove('hidden');
+                searchContent.classList.add('hidden');
+                renderAnalysis();
+            }
+        }
+
+        // ==================== AUTOCOMPLETE SEARCH ====================
+        function handleSearchInput() {
+            const input = document.getElementById('studentSearchInput');
+            const clearBtn = document.getElementById('clearSearchBtn');
+            const list = document.getElementById('suggestionsList');
+            const query = input.value.trim().toLowerCase();
+
+            if (query.length > 0) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+                list.classList.add('hidden');
+                return;
+            }
+
+            const matches = allStudents
+                .filter(s => s.nama.toLowerCase().includes(query))
+                .slice(0, 15); // Hadkan 15 cadangan untuk kelancaran
+
+            list.innerHTML = '';
+
+            if (matches.length === 0) {
+                list.innerHTML = `<li class="px-4 py-3 text-sm text-slate-500 text-center">Tiada murid dijumpai untuk "${input.value}"</li>`;
+            } else {
+                matches.forEach(student => {
+                    const li = document.createElement('li');
+                    li.className = "px-4 py-3 hover:bg-brand-50 cursor-pointer flex items-center justify-between transition-colors";
+                    li.innerHTML = `
+                        <div>
+                            <p class="text-sm font-semibold text-slate-800">${highlightMatch(student.nama, query)}</p>
+                            <p class="text-xs text-slate-500">${student.kelas}</p>
+                        </div>
+                        <span class="text-xs font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600">${formatGenderShort(student.jantina)}</span>
+                    `;
+                    li.onclick = () => selectStudent(student);
+                    list.appendChild(li);
+                });
+            }
+
+            list.classList.remove('hidden');
+        }
+
+        function highlightMatch(text, query) {
+            const index = text.toLowerCase().indexOf(query);
+            if (index === -1) return text;
+            const before = text.slice(0, index);
+            const match = text.slice(index, index + query.length);
+            const after = text.slice(index + query.length);
+            return `${before}<span class="text-brand-600 bg-brand-50 rounded px-0.5">${match}</span>${after}`;
+        }
+
+        function clearSearch() {
+            const input = document.getElementById('studentSearchInput');
+            input.value = '';
+            document.getElementById('clearSearchBtn').classList.add('hidden');
+            document.getElementById('suggestionsList').classList.add('hidden');
+            document.getElementById('studentProfileCard').classList.add('hidden');
+            document.getElementById('searchEmptyState').classList.remove('hidden');
+            input.focus();
+        }
+
+        function selectStudent(student) {
+            document.getElementById('studentSearchInput').value = student.nama;
+            document.getElementById('suggestionsList').classList.add('hidden');
+            document.getElementById('clearSearchBtn').classList.remove('hidden');
+            document.getElementById('searchEmptyState').classList.add('hidden');
+
+            // Populate profile card
+            const parts = student.nama.split(' ').filter(Boolean);
+            const initials = parts.length >= 2 ? (parts[0][0] + parts[1][0]).toUpperCase() : student.nama.slice(0, 2).toUpperCase();
+
+            document.getElementById('profileInitials').textContent = initials;
+            document.getElementById('profileName').textContent = student.nama;
+            document.getElementById('profileClass').textContent = student.kelas;
+            document.getElementById('profileGender').textContent = formatGenderFull(student.jantina);
+            document.getElementById('profileNo').textContent = student.bil;
+
+            document.getElementById('profileUniform').textContent = student.uniform || 'Tiada';
+            document.getElementById('profileSports').textContent = student.sports || 'Tiada';
+            document.getElementById('profileClub').textContent = student.club || 'Tiada';
+
+            document.getElementById('studentProfileCard').classList.remove('hidden');
+        }
+
+        function formatGenderShort(g) {
+            if (g.startsWith('L')) return 'L';
+            if (g.startsWith('P')) return 'P';
+            return g;
+        }
+
+        function formatGenderFull(g) {
+            if (g.startsWith('L')) return 'Lelaki';
+            if (g.startsWith('P')) return 'Perempuan';
+            return g || '-';
+        }
+
+        // ==================== ANALYSIS & FILTERS ====================
+        function populateClassFilter() {
+            const select = document.getElementById('filterClass');
+            select.innerHTML = `<option value="ALL">Semua Kelas</option>`;
+            uniqueClasses.forEach(cls => {
+                const opt = document.createElement('option');
+                opt.value = cls;
+                opt.textContent = cls;
+                select.appendChild(opt);
+            });
+        }
+
+        function onCategoryChange() {
+            const category = document.getElementById('filterCategory').value;
+            const unitSelect = document.getElementById('filterUnit');
+            unitSelect.innerHTML = `<option value="ALL">Semua Unit</option>`;
+
+            const units = uniqueUnits[category] || [];
+            units.forEach(u => {
+                const opt = document.createElement('option');
+                opt.value = u;
+                opt.textContent = u;
+                unitSelect.appendChild(opt);
+            });
+
+            renderAnalysis();
+        }
+
+        function resetFilters() {
+            document.getElementById('filterCategory').value = 'uniform';
+            document.getElementById('filterClass').value = 'ALL';
+            onCategoryChange();
+        }
+
+        function renderAnalysis() {
+            const category = document.getElementById('filterCategory').value;
+            const selectedUnit = document.getElementById('filterUnit').value;
+            const selectedClass = document.getElementById('filterClass').value;
+
+            // Filter students based on selections
+            const filtered = allStudents.filter(s => {
+                const matchClass = selectedClass === 'ALL' || s.kelas === selectedClass;
+                const matchUnit = selectedUnit === 'ALL' || s[category] === selectedUnit;
+                return matchClass && matchUnit;
+            });
+
+            // Calculate Gender Metrics
+            let maleCount = 0;
+            let femaleCount = 0;
+            filtered.forEach(s => {
+                if (s.jantina.startsWith('L')) maleCount++;
+                else if (s.jantina.startsWith('P')) femaleCount++;
+            });
+
+            document.getElementById('metricTotal').textContent = filtered.length;
+            document.getElementById('metricMale').textContent = maleCount;
+            document.getElementById('metricFemale').textContent = femaleCount;
+            document.getElementById('tableCountBadge').textContent = `${filtered.length} rekod ditemui`;
+
+            // Render Bar Breakdown
+            renderUnitBreakdown(filtered, category);
+
+            // Render Table
+            renderTable(filtered);
+        }
+
+        function renderUnitBreakdown(filteredStudents, category) {
+            const container = document.getElementById('unitBreakdownContainer');
+            container.innerHTML = '';
+
+            if (filteredStudents.length === 0) {
+                container.innerHTML = `<p class="text-sm text-slate-500 text-center py-4">Tiada data untuk dipaparkan mengikut penapis ini.</p>`;
+                return;
+            }
+
+            // Count per unit
+            const counts = {};
+            filteredStudents.forEach(s => {
+                const u = s[category] || 'Tiada';
+                counts[u] = (counts[u] || 0) + 1;
+            });
+
+            const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+            const maxVal = sorted[0][1];
+
+            sorted.forEach(([unitName, count]) => {
+                const pct = Math.round((count / filteredStudents.length) * 100);
+                const barWidth = Math.max(4, Math.round((count / maxVal) * 100));
+
+                const colorClass = category === 'uniform' ? 'bg-blue-500' : category === 'sports' ? 'bg-emerald-500' : 'bg-violet-500';
+
+                const row = document.createElement('div');
+                row.className = "space-y-1";
+                row.innerHTML = `
+                    <div class="flex justify-between text-xs sm:text-sm font-medium">
+                        <span class="text-slate-700 truncate pr-4">${unitName}</span>
+                        <span class="text-slate-900 shrink-0">${count} murid <span class="text-slate-400 font-normal">(${pct}%)</span></span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div class="${colorClass} h-full rounded-full transition-all duration-500" style="width: ${barWidth}%"></div>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function renderTable(students) {
+            const tbody = document.getElementById('analysisTableBody');
+            tbody.innerHTML = '';
+
+            if (students.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="py-8 text-center text-slate-500 text-sm">
+                            Tiada murid yang sepadan dengan penapis pilihan anda.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            students.forEach((s, index) => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition-colors cursor-pointer";
+                tr.onclick = () => {
+                    switchTab('search');
+                    selectStudent(s);
+                };
+
+                const genderBadge = s.jantina.startsWith('L')
+                    ? `<span class="inline-flex px-2 py-0.5 rounded text-xs font-medium bg-blue-50 text-blue-700">L</span>`
+                    : s.jantina.startsWith('P')
+                    ? `<span class="inline-flex px-2 py-0.5 rounded text-xs font-medium bg-rose-50 text-rose-700">P</span>`
+                    : `<span class="inline-flex px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-600">${s.jantina}</span>`;
+
+                tr.innerHTML = `
+                    <td class="py-3 px-4 text-slate-400 font-medium">${index + 1}</td>
+                    <td class="py-3 px-4 font-semibold text-slate-800 whitespace-nowrap">${s.nama}</td>
+                    <td class="py-3 px-4 text-slate-600 whitespace-nowrap">${s.kelas}</td>
+                    <td class="py-3 px-4">${genderBadge}</td>
+                    <td class="py-3 px-4 text-slate-600 whitespace-nowrap">${s.uniform}</td>
+                    <td class="py-3 px-4 text-slate-600 whitespace-nowrap">${s.sports}</td>
+                    <td class="py-3 px-4 text-slate-600 whitespace-nowrap">${s.club}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // ==================== PRINT REPORT FUNCTION ====================
+        function printReport() {
+            const printContentEl = document.querySelector('.print-content');
+            if (!printContentEl) {
+                showMessage('Kandungan laporan (.print-content) tidak dijumpai.');
+                return;
+            }
+
+            // Kemas kini tajuk & ringkasan penapis untuk tajuk cetakan
+            const categorySelect = document.getElementById('filterCategory');
+            const categoryText = categorySelect.options[categorySelect.selectedIndex].text;
+            const unitVal = document.getElementById('filterUnit').value;
+            const unitText = unitVal === 'ALL' ? 'Semua Unit' : unitVal;
+            const classVal = document.getElementById('filterClass').value;
+            const classText = classVal === 'ALL' ? 'Semua Kelas' : classVal;
+            
+            const reportTitle = `Laporan Analisis ${categoryText} - ${unitText}${classVal !== 'ALL' ? ' (' + classText + ')' : ''}`;
+            const titleEl = document.getElementById('printReportTitle');
+            if (titleEl) {
+                titleEl.textContent = reportTitle;
+            }
+            const summaryEl = document.getElementById('printFilterSummary');
+            if (summaryEl) {
+                summaryEl.textContent = `Kategori: ${categoryText} | Unit: ${unitText} | Kelas: ${classText} | Tarikh Cetak: ${new Date().toLocaleDateString('ms-MY')}`;
+            }
+
+            const printWindow = window.open('', '_blank');
+            if (!printWindow) {
+                showMessage('Tetingkap pop-up disekat oleh pelayar. Sila benarkan pop-up untuk mencetak laporan.');
+                return;
+            }
+
+            printWindow.document.write(`<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <title>${reportTitle}</title>
+    <style>
+        /* Reset & Base Typography */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #e2e8f0;
+            color: #0f172a;
+            font-size: 11px;
+            line-height: 1.45;
+            padding: 16px;
+        }
+        /* A4 Page Container */
+        .a4-page {
+            width: 210mm;
+            min-height: 297mm;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 14mm 12mm;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+        }
+        /* Utility Classes */
+        .mb-4 { margin-bottom: 1rem; }
+        .mt-1 { margin-top: 0.25rem; }
+        .text-center { text-align: center; }
+        .font-bold { font-weight: 700; }
+        .font-semibold { font-weight: 600; }
+        .font-medium { font-weight: 500; }
+        .uppercase { text-transform: uppercase; }
+        .grid { display: grid; gap: 12px; }
+        .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .sm\\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .space-y-6 > * + * { margin-top: 16px; }
+        .space-y-3 > * + * { margin-top: 8px; }
+        .space-y-1 > * + * { margin-top: 3px; }
+        .flex { display: flex; }
+        .items-center { align-items: center; }
+        .justify-between { justify-content: space-between; }
+        .hidden { display: none; }
+        .print-only-header { display: block !important; border-bottom: 2px solid #0f172a; padding-bottom: 10px; }
+        .print-only-header h2 { font-size: 16px; margin-bottom: 4px; }
+        .print-only-header p { font-size: 11px; color: #475569; }
+        /* Cards & Containers */
+        .bg-white { background: #ffffff; }
+        .rounded-2xl, .rounded-xl { border-radius: 6px; }
+        .border { border: 1px solid #cbd5e1; }
+        .p-5, .sm\\:p-6 { padding: 12px; }
+        .px-5, .sm\\:px-6 { padding-left: 12px; padding-right: 12px; }
+        .py-4 { padding-top: 8px; padding-bottom: 8px; }
+        .border-b { border-bottom: 1px solid #cbd5e1; }
+        .text-2xl, .sm\\:text-3xl { font-size: 18px; }
+        .text-base { font-size: 13px; }
+        .text-xs { font-size: 10px; }
+        .text-slate-500, .text-slate-400 { color: #64748b; }
+        .text-blue-600 { color: #2563eb; }
+        .text-rose-600 { color: #e11d48; }
+        /* Sembunyikan kotak ikon metrik sahaja, jangan sembunyikan kolum Bil (.w-12) */
+        .w-12.h-12, svg { display: none; }
+        /* Progress Bars */
+        .w-full { width: 100%; }
+        .h-2\\.5 { height: 8px; }
+        .bg-slate-100 { background: #f1f5f9; }
+        .rounded-full { border-radius: 9999px; }
+        .overflow-hidden { overflow: hidden; }
+        .h-full { height: 100%; }
+        .bg-blue-500 { background: #3b82f6 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .bg-emerald-500 { background: #10b981 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .bg-violet-500 { background: #8b5cf6 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        /* Table Styles */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 6px;
+            font-size: 9px;
+            table-layout: fixed;
+        }
+        th, td {
+            border: 1px solid #cbd5e1;
+            padding: 5px 6px;
+            text-align: left;
+            vertical-align: top;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            white-space: normal !important;
+        }
+        th {
+            background: #f1f5f9 !important;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 8.5px;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        /* Lebar spesifik untuk setiap kolum (jumlah 100%) */
+        th:nth-child(1), td:nth-child(1) { width: 5%; text-align: center; }   /* Bil */
+        th:nth-child(2), td:nth-child(2) { width: 25%; }                      /* Nama Murid */
+        th:nth-child(3), td:nth-child(3) { width: 10%; text-align: center; }  /* Kelas */
+        th:nth-child(4), td:nth-child(4) { width: 8%; text-align: center; }   /* Jantina */
+        th:nth-child(5), td:nth-child(5) { width: 17%; }                      /* Unit Beruniform */
+        th:nth-child(6), td:nth-child(6) { width: 17%; }                      /* Sukan & Permainan */
+        th:nth-child(7), td:nth-child(7) { width: 18%; }                      /* Kelab & Persatuan */
+        .overflow-x-auto { overflow: visible !important; }
+        .overflow-hidden { overflow: visible !important; }
+        tr { page-break-inside: avoid; }
+        #tableCountBadge { background: #f1f5f9; padding: 2px 8px; border-radius: 9999px; font-size: 10px; }
+        /* Print Media Settings */
+        @media print {
+            @page { size: A4 portrait; margin: 10mm; }
+            body { background: #ffffff; padding: 0; }
+            .a4-page {
+                width: 210mm;
+                min-height: 297mm;
+                margin: 0;
+                padding: 0;
+                box-shadow: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="a4-page">
+        ${printContentEl.innerHTML}
+    </div>
+</body>
+</html>`);
+
+            printWindow.document.close();
+            printWindow.print();
+        }
+    </script>
+</body>
+</html>

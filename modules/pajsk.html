@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SISTEM PENGURUSAN PAJSK - SEKOLAH KEBANGSAAN SERKAM</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        navy: { 950: '#040c1f', 900: '#0a192f', 800: '#112240', 700: '#1e3a8a', 600: '#1d4ed8' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #f1f5f9; color: #0f172a; }
+        .navy-gradient { background: linear-gradient(135deg, #040c1f 0%, #0a192f 45%, #1e3a8a 100%); }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 999px; }
+        .opr-a4 { width: 210mm; min-height: 297mm; max-height: 297mm; padding: 12mm 14mm; background: white; margin: 0 auto; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.15); box-sizing: border-box; overflow: hidden; }
+        @media print {
+            body * { visibility: hidden; }
+            .print-area, .print-area * { visibility: visible; }
+            .print-area { position: absolute; left: 0; top: 0; width: 100%; margin: 0; padding: 0; box-shadow: none !important; }
+            .no-print { display: none !important; }
+            @page { size: A4; margin: 5mm; }
+        }
+        #loadingOverlay { backdrop-filter: blur(4px); }
+        .loader-spin { border-top-color: #3b82f6; animation: spinner 0.8s linear infinite; }
+        @keyframes spinner { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+    <div id="loadingOverlay" class="fixed inset-0 bg-navy-950/60 z-[100] flex flex-col items-center justify-center hidden">
+        <div class="bg-white p-6 rounded-2xl shadow-2xl flex flex-col items-center gap-4 max-w-xs w-full mx-4">
+            <div class="loader-spin ease-linear rounded-full border-4 border-t-4 border-gray-200 h-12 w-12"></div>
+            <div class="text-center">
+                <h3 id="loadingTitle" class="font-bold text-navy-900 text-base">Memuatkan Data...</h3>
+                <p id="loadingSubtitle" class="text-xs text-slate-500 mt-1">Sila tunggu sebentar.</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="toastContainer" class="fixed top-5 right-5 z-[110] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <header class="navy-gradient text-white shadow-xl relative overflow-hidden no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 relative z-10">
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-4 text-center sm:text-left">
+                    <div class="bg-white p-1.5 rounded-xl shadow-lg shrink-0">
+                        <img src="https://iili.io/FKkHaouK.png" alt="Lencana SK Serkam" onerror="this.src='https://placehold.co/80x80/1e3a8a/ffffff?text=SKS'" class="w-14 h-14 sm:w-16 sm:h-16 object-contain">
+                    </div>
+                    <div>
+                        <span class="inline-block px-2.5 py-0.5 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-200 text-[10px] font-semibold tracking-wider uppercase mb-1">Portal Kokurikulum Digital • Sesi 2027</span>
+                        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight leading-tight">SISTEM PENGURUSAN PAJSK</h1>
+                        <p class="text-blue-200 text-xs sm:text-sm font-medium mt-0.5">SEKOLAH KEBANGSAAN SERKAM</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <button onclick="refreshAllData()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-semibold flex items-center gap-2 transition shadow-sm">
+                        <i class="fa-solid fa-rotate"></i>
+                        <span class="hidden sm:inline">Segerakkan Data</span>
+                    </button>
+                    <div class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-xs font-semibold flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span id="statusIndicator">Sedia</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm no-print">
+        <div class="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8">
+            <div class="flex overflow-x-auto py-2 gap-1 sm:gap-2">
+                <button data-tab="tab1" class="nav-btn active flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition"><i class="fa-solid fa-file-circle-plus"></i><span>1. Borang Laporan</span></button>
+                <button data-tab="tab2" class="nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition"><i class="fa-solid fa-table-list"></i><span>2. Rekod Penglibatan</span></button>
+                <button data-tab="tab3" class="nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition"><i class="fa-solid fa-file-pdf"></i><span>3. Penjana OPR</span></button>
+                <button data-tab="tab4" class="nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition"><i class="fa-solid fa-user-shield"></i><span>4. Daftar Jawatan</span></button>
+                <button data-tab="tab5" class="nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition"><i class="fa-solid fa-address-book"></i><span>5. Rekod Jawatan</span></button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6 no-print">
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-center gap-3.5"><div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center text-lg"><i class="fa-solid fa-users"></i></div><div><p class="text-[11px] font-semibold text-slate-500 uppercase">Jumlah Murid</p><h4 id="statMurid" class="text-xl font-extrabold text-navy-900">0</h4></div></div>
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-center gap-3.5"><div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center text-lg"><i class="fa-solid fa-chalkboard-user"></i></div><div><p class="text-[11px] font-semibold text-slate-500 uppercase">Jumlah Guru</p><h4 id="statGuru" class="text-xl font-extrabold text-navy-900">0</h4></div></div>
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-center gap-3.5"><div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-lg"><i class="fa-solid fa-trophy"></i></div><div><p class="text-[11px] font-semibold text-slate-500 uppercase">Laporan Program</p><h4 id="statProgram" class="text-xl font-extrabold text-navy-900">0</h4></div></div>
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-center gap-3.5"><div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center text-lg"><i class="fa-solid fa-award"></i></div><div><p class="text-[11px] font-semibold text-slate-500 uppercase">Rekod Jawatan</p><h4 id="statJawatan" class="text-xl font-extrabold text-navy-900">0</h4></div></div>
+        </div>
+
+        <!-- TAB 1 -->
+        <section id="tab1" class="tab-content fade-in">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="bg-slate-50 border-b border-slate-200 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-lg font-bold text-navy-900 flex items-center gap-2"><i class="fa-solid fa-file-signature text-blue-700"></i>Borang Laporan Program & Pertandingan</h2>
+                        <p class="text-xs text-slate-500">Rekod maklumat program, pencapaian individu setiap murid, guru pengiring serta gambar aktiviti.</p>
+                    </div>
+                </div>
+                <form id="formLaporan" class="p-5 sm:p-6 space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div class="lg:col-span-2"><label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Nama Program / Pertandingan *</label><input type="text" id="progNama" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-600"></div>
+                        <div><label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Peringkat *</label><select id="progPeringkat" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white"><option value="Sekolah">Sekolah</option><option value="Zon">Zon</option><option value="Daerah">Daerah</option><option value="Negeri">Negeri</option><option value="Kebangsaan">Kebangsaan</option><option value="Antarabangsa">Antarabangsa</option></select></div>
+                        <div><label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Tarikh Mula *</label><input type="date" id="progTarikhMula" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"></div>
+                        <div><label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Tarikh Akhir *</label><input type="date" id="progTarikhAkhir" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"></div>
+                        <div><label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Kategori Unit *</label><select id="progKategoriUnit" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white"><option value="Kelab Persatuan">Kelab Persatuan</option><option value="Sukan Permainan">Sukan Permainan</option><option value="Unit Beruniform">Unit Beruniform</option></select></div>
+                        <div><label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Kategori Penyertaan *</label><select id="progPenyertaan" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white"><option value="Individu">Individu</option><option value="Berpasukan">Berpasukan</option></select></div>
+                        <div class="lg:col-span-2"><label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Pencapaian Keseluruhan Program / Pasukan *</label><select id="progPencapaian" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white"><option value="Johan">Johan</option><option value="Naib Johan">Naib Johan</option><option value="Ketiga">Ketiga</option><option value="Keempat">Keempat</option><option value="Kelima">Kelima</option><option value="Emas">Emas</option><option value="Perak">Perak</option><option value="Gangsa">Gangsa</option><option value="Penyertaan" selected>Penyertaan</option></select></div>
+                    </div>
+
+                    <div class="bg-blue-50/60 border border-blue-100 rounded-2xl p-4 sm:p-5 space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div><h3 class="text-sm font-bold text-navy-900">Objektif Program & Analisis SWOT (200 Ayat Templat Rasmi)</h3><p class="text-[11px] text-slate-500">Klik butang jana untuk mendapatkan cadangan ayat laporan profesional (boleh diedit).</p></div>
+                            <button type="button" onclick="janaObjektifDanSWOT()" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold shadow-md flex items-center gap-2 shrink-0"><i class="fa-solid fa-shuffle"></i> Jana Automatik (200 Ayat)</button>
+                        </div>
+                        <div><label class="block text-xs font-bold text-slate-700 uppercase mb-1">Objektif Program</label><textarea id="progObjektif" rows="2" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white"></textarea></div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div><label class="block text-xs font-bold text-emerald-700 uppercase mb-1">Kekuatan (S)</label><textarea id="progS" rows="3" class="w-full rounded-xl border border-emerald-200 px-3.5 py-2 text-sm bg-white"></textarea></div>
+                            <div><label class="block text-xs font-bold text-amber-700 uppercase mb-1">Kelemahan (W)</label><textarea id="progW" rows="3" class="w-full rounded-xl border border-amber-200 px-3.5 py-2 text-sm bg-white"></textarea></div>
+                            <div><label class="block text-xs font-bold text-blue-700 uppercase mb-1">Peluang (O)</label><textarea id="progO" rows="3" class="w-full rounded-xl border border-blue-200 px-3.5 py-2 text-sm bg-white"></textarea></div>
+                            <div><label class="block text-xs font-bold text-rose-700 uppercase mb-1">Ancaman (T)</label><textarea id="progT" rows="3" class="w-full rounded-xl border border-rose-200 px-3.5 py-2 text-sm bg-white"></textarea></div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/50">
+                            <div class="flex items-center justify-between mb-2">
+                                <label class="text-xs font-bold text-slate-700 uppercase">Pilih Murid & Pencapaian Individu *</label>
+                                <span class="text-xs font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full" id="countSelectedMurid">0 Dipilih</span>
+                            </div>
+                            <input type="text" id="searchMuridForm" placeholder="Cari nama atau kelas murid..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs mb-2 bg-white">
+                            <div id="listMuridForm" class="h-44 overflow-y-auto border border-slate-200 rounded-xl bg-white p-2 space-y-1"></div>
+                            <div class="mt-3 flex items-center justify-between gap-2">
+                                <span class="text-[11px] font-bold text-slate-600 uppercase">Senarai Murid Dipilih:</span>
+                                <button type="button" onclick="setSemuaMuridPenyertaan()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-sm flex items-center gap-1 transition"><i class="fa-solid fa-check-double"></i> Set Semua Penyertaan</button>
+                            </div>
+                            <div id="chipsMuridForm" class="space-y-1.5 mt-2 max-h-56 overflow-y-auto"></div>
+                        </div>
+                        <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/50">
+                            <div class="flex items-center justify-between mb-2"><label class="text-xs font-bold text-slate-700 uppercase">Pilih Guru Pengiring *</label><span class="text-xs font-bold text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-full" id="countSelectedGuru">0 Dipilih</span></div>
+                            <input type="text" id="searchGuruForm" placeholder="Cari nama guru..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs mb-2 bg-white">
+                            <div id="listGuruForm" class="h-44 overflow-y-auto border border-slate-200 rounded-xl bg-white p-2 space-y-1"></div>
+                            <div id="chipsGuruForm" class="flex flex-wrap gap-1.5 mt-3 max-h-24 overflow-y-auto"></div>
+                        </div>
+                    </div>
+
+                    <div class="border-2 border-dashed border-slate-300 rounded-2xl p-5 bg-slate-50">
+                        <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+                            <div><h3 class="text-sm font-bold text-slate-800">Muat Naik Gambar Program</h3><p class="text-xs text-slate-500">Pemampatan automatik diaktifkan (maksimum 4 gambar).</p></div>
+                            <label class="cursor-pointer px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-xs font-bold text-navy-900 shadow-sm"><i class="fa-solid fa-cloud-arrow-up text-blue-600 mr-1"></i> Pilih Gambar<input type="file" id="progGambarInput" accept="image/*" multiple class="hidden" onchange="handleImageUpload(event)"></label>
+                        </div>
+                        <div id="previewGambarContainer" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 hidden"></div>
+                    </div>
+
+                    <div class="flex justify-end gap-3 pt-2 border-t border-slate-200">
+                        <button type="button" onclick="resetFormLaporan()" class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-bold">Set Semula</button>
+                        <button type="submit" id="btnSimpanLaporan" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-navy-900 to-blue-700 text-white text-sm font-bold shadow-lg flex items-center gap-2"><i class="fa-solid fa-floppy-disk"></i> Simpan Laporan</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- TAB 2 -->
+        <section id="tab2" class="tab-content hidden fade-in">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="bg-slate-50 border-b border-slate-200 px-6 py-4 flex justify-between items-center">
+                    <h2 class="text-lg font-bold text-navy-900">Rekod Penglibatan Murid</h2>
+                    <button onclick="cetakJadual('tabelPenglibatanPrint', 'REKOD PENGLIBATAN MURID - SK SERKAM')" class="px-4 py-2 rounded-xl bg-navy-900 text-white text-xs font-bold"><i class="fa-solid fa-print mr-1"></i> Cetak Tapisan</button>
+                </div>
+                <div class="p-4 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                    <input type="text" id="filterPengNama" placeholder="Cari nama murid / program..." class="rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                    <select id="filterPengKelas" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white"><option value="">Semua Kelas</option></select>
+                    <select id="filterPengPeringkat" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white"><option value="">Semua Peringkat</option><option value="Sekolah">Sekolah</option><option value="Zon">Zon</option><option value="Daerah">Daerah</option><option value="Negeri">Negeri</option><option value="Kebangsaan">Kebangsaan</option><option value="Antarabangsa">Antarabangsa</option></select>
+                    <select id="filterPengUnit" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white"><option value="">Semua Kategori Unit</option><option value="Kelab Persatuan">Kelab Persatuan</option><option value="Sukan Permainan">Sukan Permainan</option><option value="Unit Beruniform">Unit Beruniform</option></select>
+                    <select id="filterPengPencapaian" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white"><option value="">Semua Pencapaian</option><option value="Johan">Johan</option><option value="Naib Johan">Naib Johan</option><option value="Ketiga">Ketiga</option><option value="Keempat">Keempat</option><option value="Kelima">Kelima</option><option value="Emas">Emas</option><option value="Perak">Perak</option><option value="Gangsa">Gangsa</option><option value="Penyertaan">Penyertaan</option></select>
+                </div>
+                <div class="overflow-x-auto" id="tabelPenglibatanPrint">
+                    <table class="w-full text-left border-collapse">
+                        <thead><tr class="bg-slate-100 text-slate-600 text-[11px] uppercase border-b border-slate-200"><th class="py-3 px-4">Bil</th><th class="py-3 px-4">Nama Murid</th><th class="py-3 px-4">Kelas</th><th class="py-3 px-4">Program</th><th class="py-3 px-4">Tarikh</th><th class="py-3 px-4">Peringkat</th><th class="py-3 px-4">Kategori Unit</th><th class="py-3 px-4">Pencapaian</th></tr></thead>
+                        <tbody id="tbodyPenglibatan" class="divide-y divide-slate-200 text-xs sm:text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3 -->
+        <section id="tab3" class="tab-content hidden fade-in">
+            <h2 class="text-lg font-bold text-navy-900 mb-4">Penjana Laporan OPR (One Page Report)</h2>
+            <div id="gridKadOPR" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- TAB 4 -->
+        <section id="tab4" class="tab-content hidden fade-in">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden p-5 sm:p-6 space-y-6">
+                <h2 class="text-lg font-bold text-navy-900">Pendaftaran Jawatan dan Pangkat</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div><label class="block text-xs font-bold uppercase mb-1.5">Unit Kokurikulum *</label><select id="jawKategoriUnit" onchange="updatePecahanUnitDropdown()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white"><option value="">-- Pilih Unit --</option><option value="Unit Beruniform">Unit Beruniform</option><option value="Sukan & Permainan">Sukan & Permainan</option><option value="Kelab & Persatuan">Kelab & Persatuan</option></select></div>
+                    <div><label class="block text-xs font-bold uppercase mb-1.5">Pecahan Unit *</label><select id="jawPecahanUnit" onchange="renderMuridListJaw(document.getElementById('searchMuridJaw').value)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white"><option value="">-- Pilih Unit Dahulu --</option></select></div>
+                    <div><label class="block text-xs font-bold uppercase mb-1.5">Tahun Sesi *</label><input type="text" id="jawSesi" value="2027" readonly class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-slate-100 font-bold text-navy-900"></div>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/50">
+                        <label class="block text-xs font-bold uppercase mb-2">1. Cari & Pilih Murid</label>
+                        <input type="text" id="searchMuridJaw" placeholder="Cari nama atau kelas murid..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs mb-2 bg-white">
+                        <div id="listMuridJaw" class="h-64 overflow-y-auto border border-slate-200 rounded-xl bg-white p-2 space-y-1"></div>
+                    </div>
+                    <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/50">
+                        <div class="flex justify-between mb-2"><label class="text-xs font-bold uppercase">2. Tetapkan Jawatan (Dropdown / Manual)</label><span id="countSelectedJaw" class="text-xs font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">0 Murid</span></div>
+                        <div id="selectedMuridJawContainer" class="h-64 overflow-y-auto space-y-2"></div>
+                    </div>
+                </div>
+                <div class="flex justify-end"><button type="button" id="btnSimpanJawatan" onclick="simpanJawatanSerentak()" class="px-6 py-2.5 rounded-xl bg-navy-900 text-white text-sm font-bold"><i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Semua Rekod</button></div>
+            </div>
+        </section>
+
+        <!-- TAB 5 -->
+        <section id="tab5" class="tab-content hidden fade-in">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="bg-slate-50 border-b border-slate-200 px-6 py-4 flex justify-between items-center">
+                    <h2 class="text-lg font-bold text-navy-900">Rekod Jawatan dan Pangkat Murid</h2>
+                    <button onclick="cetakJadual('tabelJawatanPrint', 'REKOD JAWATAN & PANGKAT - SK SERKAM (SESI 2027)')" class="px-4 py-2 rounded-xl bg-navy-900 text-white text-xs font-bold"><i class="fa-solid fa-print mr-1"></i> Cetak Tapisan</button>
+                </div>
+                <div class="p-4 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                    <input type="text" id="filterJawNama" placeholder="Cari nama murid / jawatan..." class="rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                    <select id="filterJawKelas" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white"><option value="">Semua Kelas</option></select>
+                    <select id="filterJawUnit" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white"><option value="">Semua Unit</option><option value="Unit Beruniform">Unit Beruniform</option><option value="Sukan & Permainan">Sukan & Permainan</option><option value="Kelab & Persatuan">Kelab & Persatuan</option></select>
+                    <input type="text" id="filterJawPecahan" placeholder="Tapis pecahan unit..." class="rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                    <input type="text" id="filterJawSesi" value="2027" placeholder="Tahun Sesi (cth: 2027)" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold">
+                </div>
+                <div class="overflow-x-auto" id="tabelJawatanPrint">
+                    <table class="w-full text-left border-collapse">
+                        <thead><tr class="bg-slate-100 text-slate-600 text-[11px] uppercase border-b border-slate-200"><th class="py-3 px-4">Bil</th><th class="py-3 px-4">Nama Murid</th><th class="py-3 px-4">Kelas</th><th class="py-3 px-4">Unit</th><th class="py-3 px-4">Pecahan Unit</th><th class="py-3 px-4">Jawatan</th><th class="py-3 px-4">Sesi</th></tr></thead>
+                        <tbody id="tbodyJawatan" class="divide-y divide-slate-200 text-xs sm:text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="modalOPR" class="fixed inset-0 bg-navy-950/80 z-[90] hidden overflow-y-auto p-4">
+        <div class="max-w-4xl mx-auto my-4">
+            <div class="bg-white rounded-t-2xl p-4 border-b border-slate-200 flex items-center justify-between sticky top-0 z-10 shadow no-print">
+                <h3 class="font-bold text-navy-900">Pratonton One Page Report (A4)</h3>
+                <div class="flex items-center gap-2">
+                    <button onclick="muatTurunPDF()" class="px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold"><i class="fa-solid fa-file-pdf mr-1"></i> Muat Turun PDF</button>
+                    <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-navy-900 text-white text-xs font-bold"><i class="fa-solid fa-print mr-1"></i> Cetak A4</button>
+                    <button onclick="tutupModalOPR()" class="px-3 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+            </div>
+            <div class="bg-slate-200 p-4 sm:p-6 rounded-b-2xl overflow-x-auto"><div id="oprContent" class="opr-a4 print-area text-slate-800"></div></div>
+        </div>
+    </div>
+
+    <script>
+        const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyeKAl_gOVYrj-pDr_wn69a6q5ttn4m6AwS3HEaqewCpjBpmeKRLOltm7i5NedZDgDC/exec";
+        const CSV_MURID_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTqRJosbjPgDCE3JrvRE-7B0QhHzPj4S_KZRr0CCKteLrosBtuMZVAJobeaXn6J_i0jyC9WmjQb-_kz/pub?gid=271425043&single=true&output=csv";
+        const CSV_GURU_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTqRJosbjPgDCE3JrvRE-7B0QhHzPj4S_KZRr0CCKteLrosBtuMZVAJobeaXn6J_i0jyC9WmjQb-_kz/pub?gid=1107788067&single=true&output=csv";
+        const CSV_UNIT_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTqRJosbjPgDCE3JrvRE-7B0QhHzPj4S_KZRr0CCKteLrosBtuMZVAJobeaXn6J_i0jyC9WmjQb-_kz/pub?gid=1177426196&single=true&output=csv";
+
+        let dataMurid = [], dataGuru = [], dataUnit = [], rekodProgram = [], rekodPenglibatan = [], rekodJawatan = [];
+        let selectedMuridForm = new Map(), selectedGuruForm = new Set(), uploadedImages = [], selectedMuridJaw = new Map(), isSubmitting = false;
+
+        const PENCAPAIAN_OPTIONS = ["Johan", "Naib Johan", "Ketiga", "Keempat", "Kelima", "Emas", "Perak", "Gangsa", "Penyertaan"];
+
+        const JAWATAN_OPTIONS = [
+            "Pengerusi", "Naib Pengerusi", "Setiausaha", "Naib Setiausaha", "Bendahari", "Naib Bendahari",
+            "AJK", "Ketua Platun / Kumpulan", "Penolong Ketua Platun / Kumpulan",
+            "Sarjan", "Koperal", "Lans Koperal", "Ketua Sekawan", "Penolong Ketua Sekawan", "Ahli Aktif"
+        ];
+
+        // 200 AYAT TEMPLAT OBJEKTIF & ANALISIS SWOT (40 AYAT SETIAP BAHAGIAN)
+        const ALL_OBJEKTIF = [
+            "Mengenal pasti serta mencungkil bakat dan potensi terpendam murid Sekolah Kebangsaan Serkam dalam bidang kokurikulum secara menyeluruh.",
+            "Memupuk semangat kerjasama berpasukan, toleransi dan persefahaman yang jitu dalam kalangan murid pelbagai latar belakang.",
+            "Meningkatkan tahap keyakinan diri serta keberanian murid ketika berhadapan dengan situasi pertandingan di peringkat yang lebih tinggi.",
+            "Melahirkan generasi murid yang seimbang dan harmonis dari segi jasmani, emosi, rohani, intelek dan sosial selaras dengan Falsafah Pendidikan Kebangsaan.",
+            "Membina jati diri, kepimpinan berwibawa serta disiplin diri yang tinggi dalam diri setiap peserta program.",
+            "Memberi pendedahan awal dan pengalaman berharga kepada murid mengenai format serta suasana sebenar pertandingan luar sekolah.",
+            "Mengaplikasikan kemahiran asas dan teknik lanjutan yang telah dipelajari sepanjang sesi latihan mingguan kokurikulum di sekolah.",
+            "Mengharumkan nama serta menaikkan imej Sekolah Kebangsaan Serkam dalam arena kokurikulum di peringkat daerah, negeri dan kebangsaan.",
+            "Menggalakkan penglibatan aktif murid dalam aktiviti sihat di luar bilik darjah bagi meningkatkan kecergasan fizikal dan kecerdasan mental.",
+            "Meningkatkan daya saing yang positif serta semangat kesukanan yang tinggi dalam diri murid tanpa mengira keputusan pertandingan.",
+            "Membentuk budaya berfikir secara kreatif, kritis dan inovatif dalam menyelesaikan cabaran yang dihadapi semasa program berlangsung.",
+            "Menyediakan platform yang kondusif bagi murid mengembangkan bakat kepimpinan dan kemahiran komunikasi berkesan.",
+            "Memperkukuhkan perpaduan dan integrasi nasional melalui interaksi positif antara murid dengan peserta dari sekolah lain.",
+            "Menguji tahap persediaan, ketahanan mental dan kecergasan fizikal murid hasil daripada program latihan intensif yang dilaksanakan.",
+            "Meningkatkan markah pentaksiran aktiviti jasmani, sukan dan kokurikulum (PAJSK) murid melalui penyertaan dan pencapaian berkualiti.",
+            "Melahirkan atlet atau wakil pelapis yang berkebolehan untuk mewakili sekolah pada kejohanan dan pertandingan sesi akan datang.",
+            "Menanam nilai murni seperti kejujuran, keadilan, amanah dan hormat-menghormati terhadap rakan sebaya, guru serta pengadil.",
+            "Menggalakkan pengurusan masa yang sistematik dan seimbang antara tuntutan akademik dengan penglibatan kokurikulum.",
+            "Memberi pengiktirafan serta motivasi kepada murid yang telah menunjukkan komitmen dan prestasi cemerlang dalam sesi latihan.",
+            "Mewujudkan hubungan jaringan kerjasama yang erat antara pihak sekolah, ibu bapa, komuniti setempat dan agensi luar.",
+            "Meningkatkan kepekaan murid terhadap aspek keselamatan diri dan rakan-rakan sepanjang menyertai aktiviti luar sekolah.",
+            "Membiasakan murid dengan tekanan pertandingan agar mereka mampu kekal tenang dan fokus ketika membuat keputusan penting.",
+            "Menyemai rasa cinta dan bangga terhadap sekolah melalui pengorbanan masa serta tenaga demi membawa pulang kejayaan.",
+            "Memperkasakan kemahiran insaniah (soft skills) murid yang amat penting untuk persediaan menghadapi cabaran pendidikan masa hadapan.",
+            "Menerapkan semangat tidak mudah berputus asa dan berani bangkit semula selepas menghadapi sebarang halangan atau kegagalan.",
+            "Mengoptimumkan penggunaan kemudahan serta kepakaran sedia ada di sekolah bagi melahirkan murid yang cemerlang kokurikulum.",
+            "Menilai keberkesanan modul latihan yang diguna pakai oleh guru penasihat sepanjang tahun untuk tujuan penambahbaikan.",
+            "Memberi peluang kepada murid yang kurang menyerlah dalam akademik untuk membuktikan keupayaan dan bakat mereka dalam bidang lain.",
+            "Mewujudkan suasana pembelajaran menyeronokkan yang dapat mengurangkan tekanan belajar dalam kalangan murid.",
+            "Memastikan setiap peserta mematuhi prosedur operasi standard (SOP) serta etika berpakaian dan tingkah laku sebagai duta sekolah.",
+            "Meningkatkan kemahiran merancang strategi dan menyesuaikan taktikal mengikut kekuatan serta kelemahan pihak lawan.",
+            "Mendorong murid menghargai usaha keras, pengorbanan dan bimbingan berterusan yang diberikan oleh guru pengiring serta jurulatih.",
+            "Melahirkan murid yang beretika tinggi, berhemah mulia dan mampu menerima keputusan juri dengan hati yang terbuka.",
+            "Memupuk budaya persaingan sihat sesama rakan sepasukan dalam merebut tempat sebagai wakil rasmi sekolah.",
+            "Menyediakan data dan rekod penglibatan rasmi yang sahih bagi tujuan pelaporan kokurikulum tahunan sekolah.",
+            "Memperluas pengetahuan am dan pengalaman baharu murid melalui pendedahan kepada pelbagai lokasi serta budaya pertandingan.",
+            "Mengasah ketangkasan fizikal, koordinasi motor dan kecekapan bertindak balas murid dalam situasi sebenar.",
+            "Meningkatkan sokongan dan keyakinan ibu bapa terhadap keupayaan sekolah membangunkan potensi menyeluruh anak-anak mereka.",
+            "Membina budaya kerja cemerlang dan berimpak tinggi dalam kalangan guru penasihat serta jawatankuasa kokurikulum sekolah.",
+            "Melahirkan modal insan kelas pertama yang berdaya tahan, berdaya saing dan berkeperibadian unggul."
+        ];
+
+        const ALL_S = [
+            "Komitmen dan kesungguhan luar biasa yang ditunjukkan oleh semua murid sepanjang sesi latihan dan pelaksanaan program amat membanggakan.",
+            "Bimbingan padu, dedikasi serta pengalaman luas guru pengiring dan jurulatih berjaya menyuntik keyakinan tinggi kepada para peserta.",
+            "Sokongan moral, kewangan dan logistik yang sangat baik daripada pihak pentadbir sekolah serta Persatuan Ibu Bapa dan Guru (PIBG).",
+            "Tahap disiplin murid yang tinggi serta pematuhan penuh terhadap setiap arahan keselamatan melancarkan keseluruhan perjalanan program.",
+            "Semangat kerja berpasukan dan sikap saling membantu sesama peserta mewujudkan suasana pertandingan yang harmoni dan positif.",
+            "Kemudahan peralatan serta kelengkapan asas sekolah berada dalam keadaan baik dan mencukupi untuk kegunaan latihan.",
+            "Perancangan jadual latihan yang sistematik dan teratur membolehkan murid membuat persediaan awal sebelum tarikh program.",
+            "Ketahanan mental dan fokus murid kekal stabil walaupun berhadapan dengan persaingan yang sangat sengit sepanjang acara.",
+            "Kerjasama erat daripada ibu bapa yang sudi menghantar anak-anak untuk menghadiri sesi latihan tambahan pada waktu petang atau cuti.",
+            "Bakat semula jadi dan minat mendalam yang dimiliki oleh peserta memudahkan proses penguasaan teknik serta kemahiran baharu.",
+            "Pengurusan dokumentasi, pendaftaran dan kebenaran penjaga telah diselesaikan lebih awal tanpa sebarang masalah teknikal.",
+            "Komunikasi yang berkesan antara guru pengiring dengan penganjur memastikan segala maklumat terkini disampaikan tepat pada masanya.",
+            "Tahap kecergasan fizikal majoriti murid berada pada paras optimum hasil daripada latihan kecergasan yang konsisten.",
+            "Kebolehan murid menyesuaikan diri dengan pantas terhadap perubahan suasana dan lokasi pertandingan luar sekolah.",
+            "Sifat rendah diri dan mudah menerima teguran membina menjadikan murid cepat memperbaiki kesilapan semasa sesi raptai.",
+            "Pengangkutan dan kebajikan peserta termasuk makanan serta minuman diuruskan dengan sangat rapi dan teratur.",
+            "Suasana persaingan sihat dalam kalangan ahli pasukan berjaya meningkatkan kualiti prestasi keseluruhan wakil sekolah.",
+            "Kehadiran bekas murid atau alumni sebagai pembantu jurulatih sukarela turut memberi suntikan motivasi yang bermakna.",
+            "Pengetahuan teknikal guru penasihat mengenai peraturan terkini pertandingan membantu mengelakkan sebarang pembatalan penyertaan.",
+            "Semangat kesukanan dan etika berpakaian kemas murid SK Serkam mendapat pujian positif daripada pegawai penganjur.",
+            "Penggunaan teknologi digital dalam memantau jadual dan rekod prestasi latihan memudahkan penilaian kemajuan murid.",
+            "Murid menunjukkan daya kreativiti dan keupayaan menyelesaikan masalah secara spontan ketika menghadapi cabaran di lapangan.",
+            "Kesepakatan antara semua guru kokurikulum dalam mengagihkan tugas memastikan program berjalan lancar tanpa bebanan berat sebelah.",
+            "Tahap kesihatan peserta berada dalam keadaan cemerlang sepanjang program berlangsung tanpa sebarang kecederaan serius.",
+            "Jaringan hubungan baik dengan sekolah-sekolah berhampiran membolehkan perlawanan atau latihan persahabatan diadakan dengan mudah.",
+            "Reputasi cemerlang SK Serkam dalam penyertaan terdahulu meningkatkan keyakinan diri peserta baharu yang terpilih.",
+            "Sistem pemilihan wakil sekolah dijalankan secara telus dan adil berdasarkan merit serta komitmen kehadiran latihan.",
+            "Pakaian seragam dan jersi rasmi pasukan berada dalam keadaan seragam dan kemas, mencerminkan imej profesional sekolah.",
+            "Penekanan terhadap aspek kerohanian dan doa sebelum memulakan acara berjaya menenangkan emosi para peserta.",
+            "Ketersediaan peti pertolongan cemas yang lengkap sebagai langkah berjaga-jaga sentiasa dipastikan oleh guru pengiring.",
+            "Murid mempunyai kemahiran komunikasi yang baik dan tidak kekok berinteraksi dengan peserta dari sekolah lain.",
+            "Ketepatan masa para peserta dan guru pengiring hadir ke tempat pendaftaran memudahkan urusan penganjur.",
+            "Bakat kepimpinan ketua pasukan berjaya menyatukan ahli kumpulan dan menaikkan semangat rakan-rakan ketika ketinggalan.",
+            "Sesi taklimat dan motivasi ringkas sebelum pertandingan berjaya mengurangkan rasa gemuruh peserta secara ketara.",
+            "Penglibatan murid yang seimbang dari segi tahap kecerdasan memastikan strategi pasukan dapat dilaksanakan dengan berkesan.",
+            "Pengurusan kewangan dan perbelanjaan program dilaksanakan secara berhemah mengikut peruntukan yang telah diluluskan.",
+            "Maklum balas segera dan positif daripada barisan pengadil memberikan panduan berguna kepada peserta semasa acara.",
+            "Kesediaan guru pengiring berkorban masa di luar waktu persekolahan membuktikan profesionalisme yang sangat tinggi.",
+            "Peningkatan mendadak dari segi keyakinan bertutur dan persembahan murid berbanding di awal sesi latihan.",
+            "Kerjasama erat dari komuniti setempat dalam menyediakan ruang latihan tambahan memberi nilai tambah kepada persediaan."
+        ];
+
+        const ALL_W = [
+            "Kekangan masa latihan yang terhad disebabkan pertembungan dengan jadual kelas tambahan dan komitmen akademik murid.",
+            "Sebilangan besar peserta masih baharu dan kurang pengalaman beraksi dalam suasana pertandingan berskala besar.",
+            "Peralatan latihan khusus yang sedia ada di sekolah agak terhad dan memerlukan penyelenggaraan atau penambahan baharu.",
+            "Tahap kecergasan fizikal beberapa orang murid masih perlu dipertingkatkan agar mampu bertahan sehingga pusingan akhir.",
+            "Perasaan gemuruh dan kurang keyakinan diri pada awal acara sedikit menjejaskan rentak persembahan segelintir peserta.",
+            "Kehadiran murid ke sesi latihan mingguan kadangkala tidak konsisten atas faktor kesihatan atau halangan pengangkutan keluarga.",
+            "Ruang atau gelanggang latihan di sekolah yang terhad menyebabkan sesi latihan berintensiti tinggi sukar dijalankan secara maksimum.",
+            "Kekurangan perlawanan atau sesi uji bakat persahabatan menjejaskan pendedahan taktikal murid sebelum hari pertandingan sebenar.",
+            "Aspek komunikasi dan persefahaman antara ahli pasukan yang baharu digabungkan masih memerlukan masa untuk diperkukuhkan.",
+            "Keletihan fizikal akibat perjalanan jauh ke lokasi pertandingan memberi sedikit kesan terhadap fokus murid pada pusingan awal.",
+            "Ketergantungan yang tinggi terhadap seorang atau dua orang pemain utama menyukarkan pasukan ketika berdepan situasi tekanan.",
+            "Kurangnya penguasaan terhadap peraturan terkini atau format pemarkahan baharu menyebabkan beberapa kesilapan teknikal kecil berlaku.",
+            "Peruntukan kewangan sekolah yang terhad membataskan pembelian peralatan moden serta pakaian latihan khas bagi pasukan.",
+            "Sebilangan murid masih menghadapi kesukaran mengawal emosi apabila melakukan kesilapan atau ketinggalan mata.",
+            "Bilangan guru yang mempunyai kepakaran khusus dan sijil kejurulatihan bertauliah dalam bidang tertentu masih terhad.",
+            "Jadual waktu rehat dan makan murid yang tidak menentu pada hari pertandingan sedikit mengganggu tahap tenaga mereka.",
+            "Peningkatan tahap disiplin kendiri semasa menunggu giliran beraksi masih perlu diberi perhatian dan bimbingan berterusan.",
+            "Kekurangan bahan rujukan visual atau rakaman video pertandingan terdahulu menyukarkan sesi analisis taktikal dilakukan.",
+            "Terdapat murid yang kurang berani mengambil inisiatif sendiri dan sentiasa menunggu arahan terperinci daripada guru pengiring.",
+            "Kesukaran mendapatkan khidmat jurulatih luar secara berkala akibat kekangan bajet dan jadual masa jurulatih berkenaan.",
+            "Fokus murid mudah terganggu dengan keadaan persekitaran yang bising atau sorakan penonton yang terlalu kuat.",
+            "Kesesakan jadual program kokurikulum dalam satu bulan yang sama menyebabkan guru dan murid mengalami keletihan.",
+            "Stamina dan kekuatan otot bahagian tertentu peserta masih belum mencapai tahap yang diperlukan bagi kategori umur mereka.",
+            "Pengurusan masa semasa sesi memanaskan badan kadang-kala agak tergesa-gesa akibat perubahan jadual oleh penganjur.",
+            "Segelintir murid kurang membuat latihan kendiri di rumah walaupun telah dibekalkan dengan panduan latihan oleh guru.",
+            "Tiada rekod pemantauan kecergasan berkala sejak awal tahun menyebabkan kesukaran mengukur perkembangan sebenar peserta.",
+            "Isu ketepatan masa segelintir peserta hadir ke sekolah pada awal pagi sebelum bertolak ke tempat pertandingan.",
+            "Kualiti peralatan latihan yang sudah uzur sedikit sebanyak membataskan keberkesanan simulasi pertandingan sebenar.",
+            "Murid kurang mahir membaca pergerakan dan strategi pihak lawan untuk melakukan perubahan taktikal secara pantas.",
+            "Pendedahan awal kepada teknik pemulihan kecederaan ringan dan regangan yang betul masih perlu diperbaiki.",
+            "Kurangnya keyakinan peserta untuk menonjolkan bakat kepimpinan ketika ketua pasukan tidak berada di gelanggang.",
+            "Ketidakselarasan dalam kalangan beberapa murid semasa membuat persembahan atau formasi berkumpulan.",
+            "Kekangan pengangkutan sekolah menyebabkan guru pengiring terpaksa menyusun konvoi kenderaan peribadi secara berperingkat.",
+            "Tiada sesi bengkel atau klinik pemantapan kemahiran bersama pakar luar diadakan sebelum tarikh pertandingan.",
+            "Murid mudah hilang tumpuan apabila keputusan pusingan awal tidak memihak kepada pasukan sekolah.",
+            "Pengagihan tugas pengurusan logistik dan teknikal masih tertumpu kepada sebilangan kecil guru yang sama.",
+            "Kelemahan dalam aspek asas seperti kawalan pernafasan dan postur badan masih ketara bagi peserta Tahun 4.",
+            "Keperluan untuk menambah bilangan peserta pelapis supaya tidak ketandusan wakil apabila murid Tahun 6 tamat persekolahan.",
+            "Kurangnya sokongan penonton atau rakan sekelas ketika bertanding di luar memberi sedikit rasa terasing kepada peserta.",
+            "Kelemahan kecil dalam pematuhan masa penyediaan bahan atau alatan sebelum acara bermula secara rasmi."
+        ];
+
+        const ALL_O = [
+            "Peluang keemasan untuk menjalin kerjasama strategik dengan jurulatih bertauliah, persatuan negeri serta agensi luar berkaitan.",
+            "Kejayaan dan pengalaman berharga daripada program ini membuka laluan lebih luas untuk penyertaan ke peringkat kebangsaan.",
+            "Meningkatkan imej serta reputasi cemerlang SK Serkam dalam kalangan komuniti setempat, PPD dan Jabatan Pendidikan Negeri.",
+            "Mengenal pasti bakat-bakat baharu dalam kalangan murid Tahap 1 dan Tahap 2 sebagai barisan pelapis yang berdaya saing.",
+            "Membuka ruang kepada pihak sekolah untuk memohon peruntukan tambahan atau tajaan peralatan daripada syarikat korporat dan PIBG.",
+            "Memperkaya rekod pencapaian kokurikulum serta meningkatkan purata markah PAJSK sekolah bagi tahun semasa.",
+            "Pendedahan kepada teknik dan strategi moden daripada sekolah-sekolah lain dapat diserap masuk ke dalam modul latihan sekolah.",
+            "Peluang menganjurkan perlawanan persahabatan atau kem latihan bersepadu bersama sekolah-sekolah kluster di daerah ini.",
+            "Menarik minat lebih ramai murid untuk menyertai kelab, persatuan atau sukan ini pada sesi persekolahan akan datang.",
+            "Meningkatkan kesedaran dan sokongan aktif ibu bapa terhadap kepentingan keseimbangan antara akademik dan kokurikulum.",
+            "Peluang kepada guru pengiring untuk mengikuti kursus kejurulatihan dan kepegawaian bagi meningkatkan kompetensi profesional.",
+            "Mewujudkan tabung kecemerlangan kokurikulum khas hasil sumbangan alumni serta badan bukan kerajaan (NGO) tempatan.",
+            "Pengalaman bertanding di luar kawasan membina jaringan sosial positif antara murid SK Serkam dengan rakan sebaya daerah lain.",
+            "Membolehkan pihak sekolah merancang program pembangunan bakat jangka panjang secara lebih terancang dan berfokus.",
+            "Peluang menggunakan kemudahan sukan atau dewan awam berhampiran dengan kerjasama pihak berkuasa tempatan.",
+            "Memupuk minat murid terhadap bidang kejurulatihan, pengadilan atau pengurusan acara sukan pada masa hadapan.",
+            "Pencapaian yang diraih boleh dijadikan sumber inspirasi dan penanda aras kejayaan kepada seluruh warga sekolah.",
+            "Peluang menerbitkan liputan kejayaan di laman rasmi media sosial sekolah bagi mempromosikan budaya kecemerlangan.",
+            "Membuka ruang untuk pencalonan murid ke program elit seperti sekolah sukan negeri atau akademi pembangunan bakat.",
+            "Menggalakkan perkongsian kepakaran dan amalan terbaik (best practices) antara guru penasihat dari pelbagai sekolah.",
+            "Meningkatkan peluang murid memperoleh biasiswa atau laluan khas ke sekolah berasrama penuh melalui rekod kokurikulum cemerlang.",
+            "Peluang mengadakan klinik kemahiran khas bersama bekas atlet kebangsaan atau tokoh tempatan yang berasal dari Serkam.",
+            "Mewujudkan budaya sekolah berwatak yang menonjol dalam bidang kokurikulum tertentu di peringkat zon dan daerah.",
+            "Peluang menilai dan mengemaskini semula pelan strategik kokurikulum sekolah berdasarkan data pencapaian sebenar.",
+            "Menarik penyertaan sukarelawan dalam kalangan ibu bapa yang mempunyai kemahiran teknikal untuk membantu sesi latihan.",
+            "Penggunaan platform digital dan rakaman analisis video membuka ruang latihan kendiri yang lebih interaktif untuk murid.",
+            "Peluang menyertai pertandingan dalam talian atau jemputan terbuka di peringkat kebangsaan dan antarabangsa.",
+            "Meningkatkan kemahiran pengurusan acara dalam kalangan murid dengan melantik mereka sebagai jawatankuasa kecil program sekolah.",
+            "Mengukuhkan hubungan silaturahim dan muafakat antara barisan pentadbir, guru, murid serta pihak luar.",
+            "Peluang mendapatkan pengiktirafan khas atau anugerah kecemerlangan kokurikulum pada peringkat jabatan.",
+            "Membuka peluang latihan berfasa sepanjang cuti sekolah dengan kerjasama komuniti dan persatuan belia setempat.",
+            "Menghasilkan bahan dokumentasi serta koleksi amalan terbaik yang boleh dirujuk oleh guru-guru baharu.",
+            "Meningkatkan daya tarikan sekolah kepada masyarakat setempat dalam mengekalkan bilangan enrolmen murid.",
+            "Peluang melatih murid menjadi mentor atau fasilitator rakan sebaya dalam kemahiran asas yang telah dikuasai.",
+            "Membuka ruang kepada penajaan pakaian seragam atau jersi baharu daripada usahawan tempatan yang prihatin.",
+            "Meningkatkan kefahaman murid mengenai laluan kerjaya berkaitan bidang sukan, seni, komunikasi dan kepimpinan.",
+            "Peluang menjemput pegawai teknikal daerah untuk memberi taklimat terkini mengenai peraturan pertandingan di sekolah.",
+            "Mendorong penciptaan inovasi baharu dalam alat bantu latihan yang lebih menjimatkan kos tetapi berkesan.",
+            "Memperkukuh sokongan padu daripada Alumni SK Serkam untuk terus menyumbang tenaga dan buah fikiran.",
+            "Menjadikan kejayaan program ini sebagai pemangkin kepada penubuhan pasukan elit bagi tahun persekolahan 2027."
+        ];
+
+        const ALL_T = [
+            "Faktor cuaca tidak menentu seperti hujan lebat atau cuaca terlalu panas boleh mengganggu jadual serta keselamatan aktiviti luar.",
+            "Persaingan yang amat sengit daripada sekolah-sekolah lain yang mempunyai kemudahan lengkap dan jurulatih sepenuh masa.",
+            "Risiko berlakunya kecederaan ringan atau keletihan melampau kepada peserta semasa menjalani latihan atau pertandingan.",
+            "Perubahan jadual pertandingan secara mengejut oleh pihak penganjur boleh menjejaskan perancangan logistik dan pengangkutan.",
+            "Isu kenaikan kos pengangkutan, yuran penyertaan serta makan minum yang memberi tekanan kepada peruntukan kewangan sekolah.",
+            "Kekurangan penyertaan atau penarikan diri saat akhir akibat masalah kesihatan atau penularan penyakit berjangkit.",
+            "Gangguan faktor persekitaran seperti keadaan padang yang becak, licin atau tidak rata yang boleh menjejaskan mutu persembahan.",
+            "Jadual akademik murid yang padat menjelang musim peperiksaan menyebabkan sesetengah ibu bapa enggan membenarkan anak menyertai.",
+            "Ketidaktentuan mutu pengadilan atau perbezaan tafsiran peraturan teknikal di lokasi pertandingan luar.",
+            "Kekurangan kemudahan sokongan asas seperti tempat berteduh yang selesa dan tandas yang mencukupi di lokasi program.",
+            "Perpindahan murid berbakat ke sekolah lain atau tamat persekolahan Tahun 6 boleh melemahkan kekuatan pasukan sedia ada.",
+            "Tekanan psikologi dan jangkaan terlalu tinggi daripada pihak luar boleh menjejaskan fokus serta keyakinan diri murid.",
+            "Kesesakan lalu lintas di sepanjang perjalanan ke lokasi pertandingan boleh menyebabkan kelewatan waktu pendaftaran.",
+            "Kekurangan dana tajaan luar menyebabkan sekolah sukar menghantar lebih daripada satu pasukan untuk tujuan pendedahan.",
+            "Pengaruh gajet dan permainan video di rumah mengurangkan minat segelintir murid untuk aktif dalam aktiviti fizikal.",
+            "Beban tugas hakiki dan perkeranian guru yang semakin meningkat boleh mengehadkan masa tumpuan untuk sesi latihan.",
+            "Risiko kehilangan atau kerosakan peralatan sekolah ketika dibawa keluar untuk kegunaan pertandingan.",
+            "Kemunculan peraturan baharu yang memerlukan pembelian peralatan tambahan berpiawaian tinggi dalam tempoh singkat.",
+            "Aspek keselamatan jalan raya dan disiplin murid ketika berada di kawasan awam luar sekolah perlu dipantau rapi.",
+            "Ketidakpastian peruntukan kewangan kokurikulum tahunan daripada pihak atasan boleh menjejaskan perancangan jangka panjang.",
+            "Tempoh notis jemputan pertandingan yang terlalu singkat menyukarkan pihak sekolah membuat persediaan rapi dan optimum.",
+            "Pengaruh cuaca panas melampau (gelombang haba) yang membataskan masa latihan fizikal pada waktu tengah hari.",
+            "Sikap segelintir pihak yang terlalu mementingkan kemenangan semata-mata sehingga mengabaikan nilai murni kesukanan.",
+            "Kekurangan ruang penyimpanan khas menyebabkan peralatan latihan mudah rosak atau terdedah kepada kelembapan.",
+            "Kebarangkalian berlaku pertembungan tarikh antara dua pertandingan penting yang melibatkan murid yang sama.",
+            "Kurangnya liputan kemudahan perubatan segera atau ambulans stanby di venue pertandingan peringkat bawahan.",
+            "Cabaran mengekalkan motivasi murid jika berdepan kekalahan berturut-turut pada pusingan awal kejohanan.",
+            "Kekangan ibu bapa dalam menyediakan keperluan peribadi asas seperti kasut khas atau pakaian latihan yang sesuai.",
+            "Risiko keciciran maklumat rasmi apabila perubahan jadual hanya dimaklumkan melalui kumpulan sembang tidak rasmi.",
+            "Peningkatan tahap kualiti pasukan lawan yang mendapat tajaan penuh daripada pihak swasta atau akademi luar.",
+            "Keterbatasan liputan internet di lokasi pertandingan menyukarkan guru mengemaskini laporan atau pendaftaran dalam talian.",
+            "Gangguan bunyi bising daripada acara lain yang berlangsung serentak di kawasan dewan atau stadium yang sama.",
+            "Kelewatan pihak penganjur memulakan acara menyebabkan waktu tamat program melepasi jadual asal yang dipersetujui.",
+            "Ancaman serangga atau binatang berbahaya di kawasan padang dan hutan jika melibatkan aktiviti perkhemahan.",
+            "Ketidakseragaman tahap umur atau fizikal peserta dalam kategori terbuka yang boleh memberi kelebihan kepada pihak lawan.",
+            "Masalah teknikal pada sistem bunyi, pemarkahan elektronik atau alatan pengadilan semasa acara kemuncak.",
+            "Kebimbangan ibu bapa terhadap aspek keselamatan dan keletihan anak-anak jika program diadakan pada hari cuti.",
+            "Keperluan mematuhi prosedur permohonan kebenaran keluar yang ketat memakan masa sekiranya pindaan tarikh berlaku.",
+            "Kurangnya pendedahan media rasmi terhadap kejayaan kecil menyebabkan usaha murid kadang-kala kurang dihargai.",
+            "Perubahan dasar atau garis panduan pelaksanaan aktiviti kokurikulum yang memerlukan penyesuaian segera oleh sekolah."
+        ];
+
+        window.addEventListener('DOMContentLoaded', () => {
+            setupTabs();
+            setupFilters();
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('progTarikhMula').value = today;
+            document.getElementById('progTarikhAkhir').value = today;
+            refreshAllData();
+        });
+
+        function showLoading(t="Memuatkan...", s="Sila tunggu sebentar.") {
+            document.getElementById('loadingTitle').textContent = t;
+            document.getElementById('loadingSubtitle').textContent = s;
+            document.getElementById('loadingOverlay').classList.remove('hidden');
+        }
+        function hideLoading() { document.getElementById('loadingOverlay').classList.add('hidden'); }
+        function showToast(msg, type='success') {
+            const c = document.getElementById('toastContainer');
+            const el = document.createElement('div');
+            const bg = type==='success'?'bg-emerald-600':type==='error'?'bg-rose-600':'bg-navy-800';
+            el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-white text-xs font-semibold ${bg} fade-in`;
+            el.textContent = msg;
+            c.appendChild(el);
+            setTimeout(() => el.remove(), 4000);
+        }
+
+        function setupTabs() {
+            const btns = document.querySelectorAll('.nav-btn');
+            const setAct = b => {
+                btns.forEach(x => { x.classList.remove('bg-navy-900','text-white'); x.classList.add('text-slate-600'); });
+                b.classList.add('bg-navy-900','text-white'); b.classList.remove('text-slate-600');
+            };
+            setAct(btns[0]);
+            btns.forEach(b => b.addEventListener('click', () => {
+                document.querySelectorAll('.tab-content').forEach(s => s.classList.add('hidden'));
+                document.getElementById(b.getAttribute('data-tab')).classList.remove('hidden');
+                setAct(b);
+            }));
+        }
+
+        function parseCSV(url) {
+            return new Promise((res, rej) => Papa.parse(url, { download: true, header: true, skipEmptyLines: true, complete: r => res(r.data), error: rej }));
+        }
+
+        async function refreshAllData() {
+            showLoading("Menyegerakkan Data...", "Mengambil data daripada Google Sheets & Apps Script.");
+            try {
+                const [muridRes, guruRes, unitRes] = await Promise.all([parseCSV(CSV_MURID_URL), parseCSV(CSV_GURU_URL), parseCSV(CSV_UNIT_URL)]);
+                dataMurid = muridRes.map(r => ({
+                    nama: (r['NAMA MURID'] || r['NAMA'] || '').trim(),
+                    kelas: (r['KELAS'] || '').trim(),
+                    uniform: (r['UNIT BERUNIFORM'] || '').trim(),
+                    sukan: (r['SUKAN & PERMAINAN'] || r['SUKAN PERMAINAN'] || '').trim(),
+                    kelab: (r['KELAB & PERSATUAN'] || r['KELAB PERSATUAN'] || '').trim()
+                })).filter(m => m.nama);
+                dataGuru = guruRes.map(r => (r['NAMA GURU']||r['NAMA']||Object.values(r)[1]||Object.values(r)[0]||'').trim()).filter(Boolean);
+                dataUnit = unitRes;
+
+                const resp = await fetch(`${APPS_SCRIPT_URL}?action=getAllData&t=${Date.now()}`, { redirect: "follow" });
+                const json = await resp.json();
+                if (json && json.status === 'success') {
+                    rekodProgram = json.laporan || [];
+                    rekodPenglibatan = json.penglibatan || [];
+                    rekodJawatan = json.jawatan || [];
+                } else {
+                    showToast("Amaran: Gagal baca rekod dari Apps Script (" + (json.message || "semak deploy") + ")", "error");
+                }
+
+                updateStats(); populateKelasFilters(); renderMuridListForm(); renderGuruListForm(); renderMuridListJaw();
+                renderJadualPenglibatan(); renderKadOPR(); renderJadualJawatan();
+                document.getElementById('statusIndicator').textContent = "Sedia";
+            } catch (err) {
+                console.error(err);
+                document.getElementById('statusIndicator').textContent = "Ralat";
+                showToast("Gagal menyambung ke Google Apps Script. Sila pastikan Web App telah di-deploy sebagai 'Anyone'.", "error");
+            } finally { hideLoading(); }
+        }
+
+        function updateStats() {
+            document.getElementById('statMurid').textContent = dataMurid.length;
+            document.getElementById('statGuru').textContent = dataGuru.length;
+            document.getElementById('statProgram').textContent = rekodProgram.length;
+            document.getElementById('statJawatan').textContent = rekodJawatan.length;
+        }
+        function populateKelasFilters() {
+            const ks = [...new Set(dataMurid.map(m => m.kelas).filter(Boolean))].sort();
+            ['filterPengKelas','filterJawKelas'].forEach(id => {
+                const el = document.getElementById(id);
+                el.innerHTML = '<option value="">Semua Kelas</option>' + ks.map(k => `<option value="${k}">${k}</option>`).join('');
+            });
+        }
+        function janaObjektifDanSWOT() {
+            const p = a => a[Math.floor(Math.random()*a.length)];
+            document.getElementById('progObjektif').value = p(ALL_OBJEKTIF);
+            document.getElementById('progS').value = p(ALL_S);
+            document.getElementById('progW').value = p(ALL_W);
+            document.getElementById('progO').value = p(ALL_O);
+            document.getElementById('progT').value = p(ALL_T);
+        }
+
+        function renderMuridListForm(q="") {
+            const flt = dataMurid.filter(m => m.nama.toLowerCase().includes(q.toLowerCase()) || m.kelas.toLowerCase().includes(q.toLowerCase())).slice(0,100);
+            document.getElementById('listMuridForm').innerHTML = flt.map(m => {
+                const k = `${m.nama}||${m.kelas}`;
+                return `<label class="flex items-center gap-2 p-2 rounded hover:bg-blue-50 text-xs cursor-pointer"><input type="checkbox" ${selectedMuridForm.has(k)?'checked':''} onchange="toggleMuridForm('${esc(m.nama)}','${esc(m.kelas)}')"><span>${m.nama}</span><span class="ml-auto bg-slate-100 px-2 rounded">${m.kelas}</span></label>`;
+            }).join('');
+        }
+        function toggleMuridForm(n,k) {
+            const key = `${n}||${k}`;
+            if(selectedMuridForm.has(key)) selectedMuridForm.delete(key);
+            else selectedMuridForm.set(key,{nama:n,kelas:k, pencapaian: 'Penyertaan'});
+            renderSelectedMuridForm();
+            renderMuridListForm(document.getElementById('searchMuridForm').value);
+        }
+        function renderSelectedMuridForm() {
+            document.getElementById('countSelectedMurid').textContent = `${selectedMuridForm.size} Dipilih`;
+            document.getElementById('chipsMuridForm').innerHTML = Array.from(selectedMuridForm.entries()).map(([ky, m]) => {
+                const opts = PENCAPAIAN_OPTIONS.map(o => `<option value="${o}" ${m.pencapaian===o?'selected':''}>${o}</option>`).join('');
+                return `
+                <div class="bg-white border border-slate-200 rounded-xl p-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs shadow-sm">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="font-semibold text-navy-900 truncate">${m.nama}</span>
+                        <span class="text-[10px] bg-slate-100 px-1.5 py-0.5 rounded text-slate-600 shrink-0">${m.kelas}</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <select onchange="updateMuridPencapaian('${esc(ky)}', this.value)" class="border border-blue-200 bg-blue-50/50 rounded-lg px-2 py-1 text-[11px] font-semibold text-blue-900 outline-none focus:ring-2 focus:ring-blue-500">
+                            ${opts}
+                        </select>
+                        <button type="button" onclick="toggleMuridForm('${esc(m.nama)}','${esc(m.kelas)}')" class="text-rose-500 hover:text-rose-700 px-1" title="Buang"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+        function updateMuridPencapaian(key, val) {
+            const item = selectedMuridForm.get(key);
+            if (item) item.pencapaian = val;
+        }
+        function setSemuaMuridPenyertaan() {
+            if (!selectedMuridForm.size) return showToast("Tiada murid dipilih lagi!", "error");
+            selectedMuridForm.forEach(m => { m.pencapaian = 'Penyertaan'; });
+            renderSelectedMuridForm();
+            showToast("Semua murid ditetapkan kepada pencapaian 'Penyertaan'.", "success");
+        }
+
+        function renderGuruListForm(q="") {
+            const flt = dataGuru.filter(g => g.toLowerCase().includes(q.toLowerCase()));
+            document.getElementById('listGuruForm').innerHTML = flt.map(g => `<label class="flex items-center gap-2 p-2 rounded hover:bg-indigo-50 text-xs cursor-pointer"><input type="checkbox" ${selectedGuruForm.has(g)?'checked':''} onchange="toggleGuruForm('${esc(g)}')"><span>${g}</span></label>`).join('');
+        }
+        function toggleGuruForm(n) {
+            if(selectedGuruForm.has(n)) selectedGuruForm.delete(n); else selectedGuruForm.add(n);
+            document.getElementById('countSelectedGuru').textContent = `${selectedGuruForm.size} Dipilih`;
+            document.getElementById('chipsGuruForm').innerHTML = Array.from(selectedGuruForm).map(g => `<span class="bg-indigo-100 text-indigo-800 text-[11px] px-2 py-0.5 rounded-full">${g}</span>`).join('');
+        }
+
+        async function handleImageUpload(e) {
+            const files = Array.from(e.target.files);
+            if (!files.length) return;
+            showLoading("Memampatkan Gambar...");
+            for (const f of files) {
+                if (uploadedImages.length >= 4) break;
+                const b64 = await new Promise(res => {
+                    const r = new FileReader(); r.readAsDataURL(f);
+                    r.onload = ev => {
+                        const img = new Image(); img.src = ev.target.result;
+                        img.onload = () => {
+                            const c = document.createElement('canvas');
+                            let w = img.width, h = img.height;
+                            if (w > 800) { h = Math.round(h*800/w); w = 800; }
+                            c.width = w; c.height = h; c.getContext('2d').drawImage(img,0,0,w,h);
+                            res(c.toDataURL('image/jpeg', 0.7));
+                        };
+                    };
+                });
+                uploadedImages.push({ name: f.name, data: b64 });
+            }
+            const ct = document.getElementById('previewGambarContainer');
+            ct.classList.toggle('hidden', !uploadedImages.length);
+            ct.innerHTML = uploadedImages.map((i,idx) => `<div class="relative h-24 rounded overflow-hidden border"><img src="${i.data}" class="w-full h-full object-cover"><button type="button" onclick="uploadedImages.splice(${idx},1);this.parentElement.remove();" class="absolute top-1 right-1 bg-rose-600 text-white w-5 h-5 rounded-full text-[10px]">X</button></div>`).join('');
+            hideLoading();
+        }
+
+        document.getElementById('formLaporan').addEventListener('submit', async e => {
+            e.preventDefault();
+            if (isSubmitting) return;
+            if (!selectedMuridForm.size || !selectedGuruForm.size) return showToast("Sila pilih murid & guru pengiring!", "error");
+            isSubmitting = true;
+            showLoading("Menyimpan Laporan...", "Menghantar data ke Google Sheets & Drive.");
+
+            const payload = {
+                action: "saveLaporan",
+                namaProgram: document.getElementById('progNama').value.trim(),
+                tarikhMula: document.getElementById('progTarikhMula').value,
+                tarikhAkhir: document.getElementById('progTarikhAkhir').value,
+                peringkat: document.getElementById('progPeringkat').value,
+                kategoriUnit: document.getElementById('progKategoriUnit').value,
+                kategoriPenyertaan: document.getElementById('progPenyertaan').value,
+                pencapaian: document.getElementById('progPencapaian').value,
+                objektif: document.getElementById('progObjektif').value.trim(),
+                swotS: document.getElementById('progS').value.trim(),
+                swotW: document.getElementById('progW').value.trim(),
+                swotO: document.getElementById('progO').value.trim(),
+                swotT: document.getElementById('progT').value.trim(),
+                murid: Array.from(selectedMuridForm.values()),
+                guru: Array.from(selectedGuruForm),
+                gambar: uploadedImages
+            };
+
+            try {
+                const res = await fetch(APPS_SCRIPT_URL, {
+                    method: "POST",
+                    redirect: "follow",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify(payload)
+                });
+                const json = await res.json();
+                if (json.status === "success") {
+                    showToast("Laporan BERJAYA disimpan ke Google Sheet!", "success");
+                    resetFormLaporan();
+                    await refreshAllData();
+                } else {
+                    showToast("Gagal simpan: " + (json.message || "Ralat skrip"), "error");
+                }
+            } catch (err) {
+                console.error(err);
+                showToast("Ralat rangkaian / CORS semasa menyimpan.", "error");
+            } finally { isSubmitting = false; hideLoading(); }
+        });
+
+        function resetFormLaporan() {
+            document.getElementById('formLaporan').reset();
+            selectedMuridForm.clear(); selectedGuruForm.clear(); uploadedImages = [];
+            document.getElementById('countSelectedMurid').textContent = "0 Dipilih";
+            document.getElementById('countSelectedGuru').textContent = "0 Dipilih";
+            document.getElementById('chipsMuridForm').innerHTML = "";
+            document.getElementById('chipsGuruForm').innerHTML = "";
+            document.getElementById('previewGambarContainer').classList.add('hidden');
+            renderMuridListForm(); renderGuruListForm();
+        }
+
+        function setupFilters() {
+            document.getElementById('searchMuridForm').addEventListener('input', e => renderMuridListForm(e.target.value));
+            document.getElementById('searchGuruForm').addEventListener('input', e => renderGuruListForm(e.target.value));
+            document.getElementById('searchMuridJaw').addEventListener('input', e => renderMuridListJaw(e.target.value));
+            ['filterPengNama','filterPengKelas','filterPengPeringkat','filterPengUnit','filterPengPencapaian'].forEach(id => document.getElementById(id).addEventListener('input', renderJadualPenglibatan));
+            ['filterJawNama','filterJawKelas','filterJawUnit','filterJawPecahan','filterJawSesi'].forEach(id => document.getElementById(id).addEventListener('input', renderJadualJawatan));
+        }
+
+        function renderJadualPenglibatan() {
+            const q = document.getElementById('filterPengNama').value.toLowerCase();
+            const k = document.getElementById('filterPengKelas').value;
+            const p = document.getElementById('filterPengPeringkat').value;
+            const u = document.getElementById('filterPengUnit').value;
+            const c = document.getElementById('filterPengPencapaian').value;
+            const flt = rekodPenglibatan.filter(r =>
+                (!q || (r.namaMurid||'').toLowerCase().includes(q) || (r.namaProgram||'').toLowerCase().includes(q)) &&
+                (!k || r.kelas === k) && (!p || r.peringkat === p) && (!u || r.kategoriUnit === u) && (!c || r.pencapaian === c)
+            );
+            document.getElementById('tbodyPenglibatan').innerHTML = flt.length ? flt.map((r,i) => `
+                <tr><td class="py-3 px-4">${i+1}</td><td class="py-3 px-4 font-semibold">${r.namaMurid}</td><td class="py-3 px-4">${r.kelas}</td><td class="py-3 px-4">${r.namaProgram}</td><td class="py-3 px-4">${r.tarikhMula}</td><td class="py-3 px-4">${r.peringkat}</td><td class="py-3 px-4">${r.kategoriUnit}</td><td class="py-3 px-4 font-bold text-emerald-700">${r.pencapaian}</td></tr>
+            `).join('') : '<tr><td colspan="8" class="text-center py-8 text-slate-400">Tiada rekod ditemui.</td></tr>';
+        }
+
+        function renderKadOPR() {
+            document.getElementById('gridKadOPR').innerHTML = rekodProgram.length ? rekodProgram.map((p,i) => `
+                <div class="bg-white rounded-2xl border p-4 shadow-sm flex flex-col justify-between">
+                    <div><span class="text-[10px] font-bold bg-blue-100 text-blue-700 px-2 py-0.5 rounded">${p.peringkat}</span><h3 class="font-bold text-sm mt-2">${p.namaProgram}</h3><p class="text-xs text-slate-500 mt-1">${p.tarikhMula} - ${p.tarikhAkhir}</p></div>
+                    <button onclick="bukaModalOPR(${i})" class="mt-4 w-full py-2 rounded-xl bg-blue-700 text-white text-xs font-bold">Pratonton OPR (A4)</button>
+                </div>
+            `).join('') : '<p class="col-span-full text-center py-10 text-slate-400 bg-white rounded-2xl border">Tiada laporan program.</p>';
+        }
+
+        // Tukar URL Google Drive ke format paparan terus lh3.googleusercontent.com
+        function fixDriveImageUrl(url) {
+            if (!url) return "";
+            const matchId = String(url).match(/[?&]id=([a-zA-Z0-9_-]+)/) || String(url).match(/\/d\/([a-zA-Z0-9_-]+)/);
+            if (matchId && matchId[1]) {
+                return `https://lh3.googleusercontent.com/d/${matchId[1]}`;
+            }
+            return url;
+        }
+
+        function bukaModalOPR(i) {
+            const p = rekodProgram[i]; if(!p) return;
+            const senaraiMuridHtml = (p.murid || []).map(m => `${m.nama} (${m.kelas}) - ${m.pencapaian || p.pencapaian}`).join(', ');
+            const gambarHtml = (p.gambar || []).map(u => {
+                const fixed = fixDriveImageUrl(u);
+                return `<img src="${fixed}" referrerpolicy="no-referrer" crossorigin="anonymous" onerror="this.src='https://placehold.co/400x250?text=Gambar+Tidak+Tersedia'" class="w-full h-36 object-cover border rounded">`;
+            }).join('');
+
+            document.getElementById('oprContent').innerHTML = `
+                <div class="border-b-4 border-navy-900 pb-2 mb-3 flex items-center gap-3">
+                    <img src="https://iili.io/FKkHaouK.png" crossorigin="anonymous" class="w-12 h-12 object-contain">
+                    <div><h1 class="text-base font-extrabold text-navy-900">ONE PAGE REPORT (OPR)</h1><p class="text-xs font-bold">SEKOLAH KEBANGSAAN SERKAM • SESI 2027</p></div>
+                </div>
+                <table class="w-full text-[11px] border mb-2.5">
+                    <tr><td class="bg-slate-100 p-1.5 border font-bold w-1/4">NAMA PROGRAM</td><td class="p-1.5 border font-semibold">${p.namaProgram}</td></tr>
+                    <tr><td class="bg-slate-100 p-1.5 border font-bold">TARIKH / PERINGKAT</td><td class="p-1.5 border">${p.tarikhMula} - ${p.tarikhAkhir} | <strong>${p.peringkat}</strong> (${p.kategoriUnit})</td></tr>
+                    <tr><td class="bg-slate-100 p-1.5 border font-bold">PENCAPAIAN UTAMA</td><td class="p-1.5 border font-bold text-emerald-700">${p.pencapaian}</td></tr>
+                    <tr><td class="bg-slate-100 p-1.5 border font-bold">GURU PENGIRING</td><td class="p-1.5 border">${(p.guru||[]).join(', ') || '-'}</td></tr>
+                    <tr><td class="bg-slate-100 p-1.5 border font-bold">PESERTA & PENCAPAIAN</td><td class="p-1.5 border text-[10px]">${senaraiMuridHtml || '-'}</td></tr>
+                </table>
+                <p class="text-[11px] mb-2"><strong>OBJEKTIF:</strong> ${p.objektif||'-'}</p>
+                <div class="grid grid-cols-2 gap-2 text-[10px] mb-3 border p-2 bg-slate-50">
+                    <div><strong class="text-emerald-700">KEKUATAN (S):</strong> ${p.swotS||'-'}</div>
+                    <div><strong class="text-amber-700">KELEMAHAN (W):</strong> ${p.swotW||'-'}</div>
+                    <div><strong class="text-blue-700">PELUANG (O):</strong> ${p.swotO||'-'}</div>
+                    <div><strong class="text-rose-700">ANCAMAN (T):</strong> ${p.swotT||'-'}</div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">${gambarHtml || '<p class="col-span-2 text-center text-xs text-slate-400 py-6 border rounded">Tiada gambar dimuat naik.</p>'}</div>
+            `;
+            document.getElementById('modalOPR').classList.remove('hidden');
+        }
+        function tutupModalOPR() { document.getElementById('modalOPR').classList.add('hidden'); }
+        function muatTurunPDF() { html2pdf().set({ margin:0, filename:'OPR_SK_Serkam_2027.pdf', image:{type:'jpeg',quality:0.95}, html2canvas:{scale:2, useCORS:true}, jsPDF:{unit:'mm',format:'a4'} }).from(document.getElementById('oprContent')).save(); }
+
+        function updatePecahanUnitDropdown() {
+            const cat = document.getElementById('jawKategoriUnit').value;
+            const dd = document.getElementById('jawPecahanUnit');
+            dd.innerHTML = '<option value="">-- Pilih Pecahan Unit --</option>';
+            if (!cat) return;
+
+            const s = new Set();
+            const catNorm = cat.toLowerCase().replace(/&/g, '').replace(/dan/g, '').replace(/\s+/g, '');
+
+            const isMatchCategory = (text) => {
+                if (!text) return false;
+                const t = String(text).toLowerCase().replace(/&/g, '').replace(/dan/g, '').replace(/\s+/g, '');
+                if (catNorm.includes('uniform') && t === 'unitberuniform') return true;
+                if (catNorm.includes('sukan') && (t === 'sukanpermainan' || t === 'sukan')) return true;
+                if (catNorm.includes('kelab') && (t === 'kelabpersatuan' || t === 'kelab')) return true;
+                return false;
+            };
+
+            const isHeaderMatchCategory = (text) => {
+                if (!text) return false;
+                const t = String(text).toLowerCase().replace(/&/g, '').replace(/dan/g, '').replace(/\s+/g, '');
+                if (catNorm.includes('uniform') && t.includes('uniform')) return true;
+                if (catNorm.includes('sukan') && (t.includes('sukan') || t.includes('permainan'))) return true;
+                if (catNorm.includes('kelab') && (t.includes('kelab') || t.includes('persatuan'))) return true;
+                return false;
+            };
+
+            if (dataUnit.length > 0) {
+                const headers = Object.keys(dataUnit[0]);
+                const matchingCol = headers.find(h => isHeaderMatchCategory(h));
+                if (matchingCol) {
+                    dataUnit.forEach(r => {
+                        const val = r[matchingCol];
+                        if (val && String(val).trim()) s.add(String(val).trim());
+                    });
+                }
+
+                if (s.size === 0) {
+                    dataUnit.forEach(r => {
+                        const entries = Object.entries(r);
+                        const hasCatMatch = entries.some(([k, v]) => isHeaderMatchCategory(v));
+                        if (hasCatMatch) {
+                            entries.forEach(([k, v]) => {
+                                const val = v ? String(v).trim() : '';
+                                if (val && !isMatchCategory(val) && isNaN(val)) {
+                                    s.add(val);
+                                }
+                            });
+                        }
+                    });
+                }
+            }
+
+            Array.from(s).sort().forEach(p => {
+                dd.innerHTML += `<option value="${esc(p)}">${p}</option>`;
+            });
+            renderMuridListJaw(document.getElementById('searchMuridJaw').value);
+        }
+        function renderMuridListJaw(q="") {
+            const cat = document.getElementById('jawKategoriUnit').value;
+            const pecahan = document.getElementById('jawPecahanUnit').value;
+            const flt = dataMurid.filter(m => {
+                const matchSearch = m.nama.toLowerCase().includes(q.toLowerCase()) || m.kelas.toLowerCase().includes(q.toLowerCase());
+                if (!matchSearch) return false;
+                if (cat && pecahan) {
+                    const pNorm = pecahan.trim().toLowerCase();
+                    if (cat === 'Unit Beruniform') return (m.uniform || '').toLowerCase() === pNorm || (m.uniform || '').toLowerCase().includes(pNorm);
+                    if (cat === 'Sukan & Permainan') return (m.sukan || '').toLowerCase() === pNorm || (m.sukan || '').toLowerCase().includes(pNorm);
+                    if (cat === 'Kelab & Persatuan') return (m.kelab || '').toLowerCase() === pNorm || (m.kelab || '').toLowerCase().includes(pNorm);
+                }
+                return true;
+            }).slice(0,100);
+            document.getElementById('listMuridJaw').innerHTML = flt.length ? flt.map(m => `<label class="flex items-center gap-2 p-2 rounded hover:bg-amber-50 text-xs cursor-pointer"><input type="checkbox" ${selectedMuridJaw.has(m.nama+'||'+m.kelas)?'checked':''} onchange="toggleMuridJaw('${esc(m.nama)}','${esc(m.kelas)}')"><span>${m.nama}</span><span class="ml-auto bg-slate-100 px-2 rounded">${m.kelas}</span></label>`).join('') : `<p class="text-center text-xs text-slate-400 py-6">Tiada murid ditemui bagi pilihan ini.</p>`;
+        }
+        function toggleMuridJaw(n,k) {
+            const key = `${n}||${k}`;
+            if(selectedMuridJaw.has(key)) selectedMuridJaw.delete(key);
+            else selectedMuridJaw.set(key,{nama:n,kelas:k,jawatan:'AJK', isManual: false});
+            renderSelectedMuridJaw();
+        }
+        function renderSelectedMuridJaw() {
+            document.getElementById('countSelectedJaw').textContent = `${selectedMuridJaw.size} Murid`;
+            const ct = document.getElementById('selectedMuridJawContainer');
+            ct.innerHTML = Array.from(selectedMuridJaw.entries()).map(([ky,m]) => {
+                const keyEsc = esc(ky);
+                const opts = JAWATAN_OPTIONS.map(o => `<option value="${o}" ${(!m.isManual && m.jawatan===o)?'selected':''}>${o}</option>`).join('');
+                return `
+                <div class="bg-white p-2.5 rounded-xl border border-slate-200 flex flex-col gap-2 text-xs shadow-sm">
+                    <div class="flex justify-between items-center">
+                        <span class="font-semibold text-navy-900">${m.nama} <span class="text-slate-500 font-normal">(${m.kelas})</span></span>
+                        <button type="button" onclick="toggleMuridJaw('${esc(m.nama)}','${esc(m.kelas)}')" class="text-rose-500 hover:text-rose-700" title="Buang"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <select onchange="handleJawatanDropdownChange('${keyEsc}', this.value)" class="flex-1 border border-slate-300 rounded-lg px-2 py-1.5 bg-white text-xs outline-none focus:ring-2 focus:ring-blue-500">
+                            ${opts}
+                            <option value="__MANUAL__" ${m.isManual?'selected':''}>Lain-lain (Tulis Manual)</option>
+                        </select>
+                        <input type="text" placeholder="Taip jawatan/pangkat..." value="${m.isManual ? esc(m.jawatan) : ''}" oninput="handleJawatanManualInput('${keyEsc}', this.value)" class="flex-1 border border-amber-300 bg-amber-50/50 rounded-lg px-2 py-1.5 text-xs outline-none focus:ring-2 focus:ring-amber-500 ${m.isManual ? '' : 'hidden'}">
+                    </div>
+                </div>`;
+            }).join('');
+        }
+        function handleJawatanDropdownChange(key, val) {
+            const item = selectedMuridJaw.get(key);
+            if (!item) return;
+            if (val === '__MANUAL__') { item.isManual = true; item.jawatan = ''; }
+            else { item.isManual = false; item.jawatan = val; }
+            renderSelectedMuridJaw();
+        }
+        function handleJawatanManualInput(key, val) {
+            const item = selectedMuridJaw.get(key);
+            if (!item) return;
+            item.jawatan = val;
+        }
+
+        async function simpanJawatanSerentak() {
+            if (isSubmitting) return;
+            const unit = document.getElementById('jawKategoriUnit').value;
+            const pecahan = document.getElementById('jawPecahanUnit').value;
+            const sesi = "2027";
+            if (!unit || !pecahan || !selectedMuridJaw.size) return showToast("Lengkapkan semua ruangan!", "error");
+            const records = Array.from(selectedMuridJaw.values()).map(r => ({
+                nama: r.nama,
+                kelas: r.kelas,
+                jawatan: (r.jawatan || '').trim()
+            }));
+            if (records.some(r => !r.jawatan)) return showToast("Sila pastikan semua murid mempunyai jawatan!", "error");
+            isSubmitting = true; showLoading("Menyimpan Jawatan...");
+            try {
+                const res = await fetch(APPS_SCRIPT_URL, {
+                    method: "POST",
+                    redirect: "follow",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({ action: "saveJawatan", unit, pecahan, sesi, records })
+                });
+                const json = await res.json();
+                if (json.status === "success") {
+                    showToast("Jawatan BERJAYA disimpan ke Google Sheet (Sesi 2027)!", "success");
+                    selectedMuridJaw.clear();
+                    document.getElementById('selectedMuridJawContainer').innerHTML = "";
+                    document.getElementById('countSelectedJaw').textContent = "0 Murid";
+                    renderMuridListJaw(document.getElementById('searchMuridJaw').value);
+                    await refreshAllData();
+                } else showToast("Gagal: " + json.message, "error");
+            } catch (err) { showToast("Ralat rangkaian / CORS!", "error"); }
+            finally { isSubmitting = false; hideLoading(); }
+        }
+
+        function renderJadualJawatan() {
+            const q = document.getElementById('filterJawNama').value.toLowerCase();
+            const k = document.getElementById('filterJawKelas').value;
+            const u = document.getElementById('filterJawUnit').value;
+            const p = document.getElementById('filterJawPecahan').value.toLowerCase();
+            const s = document.getElementById('filterJawSesi').value.trim();
+            const flt = rekodJawatan.filter(r =>
+                (!q || (r.namaMurid||'').toLowerCase().includes(q) || (r.jawatan||'').toLowerCase().includes(q)) &&
+                (!k || r.kelas === k) && (!u || r.unit === u) && (!p || (r.pecahan||'').toLowerCase().includes(p)) && (!s || String(r.sesi) === s)
+            );
+            document.getElementById('tbodyJawatan').innerHTML = flt.length ? flt.map((r,i) => `
+                <tr><td class="py-3 px-4">${i+1}</td><td class="py-3 px-4 font-semibold">${r.namaMurid}</td><td class="py-3 px-4">${r.kelas}</td><td class="py-3 px-4">${r.unit}</td><td class="py-3 px-4">${r.pecahan}</td><td class="py-3 px-4 font-bold text-amber-700">${r.jawatan}</td><td class="py-3 px-4">${r.sesi}</td></tr>
+            `).join('') : '<tr><td colspan="7" class="text-center py-8 text-slate-400">Tiada rekod jawatan ditemui.</td></tr>';
+        }
+
+        function cetakJadual(id, title) {
+            const w = window.open('','_blank','width=900,height=650');
+            w.document.write(`<html><head><title>${title}</title><style>table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #333;padding:6px}</style></head><body><h2>${title}</h2>${document.getElementById(id).innerHTML}</body></html>`);
+            w.document.close(); w.print();
+        }
+        function esc(s) { return String(s||'').replace(/'/g,"\\'").replace(/"/g,"&quot;"); }
+    </script>
+</body>
+</html>
