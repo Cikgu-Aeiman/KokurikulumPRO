@@ -57,6 +57,31 @@
     @media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{padding-top:38px}}
     @media(max-width:600px){.shell{padding:14px 14px 20px}.topbar{padding:13px;border-radius:17px}.crest{width:58px;height:58px;flex-basis:58px;border-radius:13px}.brand{gap:11px}.school{font-size:9px;letter-spacing:.12em}h1{font-size:22px}.tagline{font-size:11px}.status{display:none}.hero{padding:35px 2px 24px;display:block}.hero-mark{display:inline-block;margin-top:17px}.grid{grid-template-columns:1fr;gap:11px}.card{min-height:unset;padding:17px}.card-top{margin-bottom:15px}.card h4{font-size:16px}.open{padding-top:15px}.bottom{grid-template-columns:1fr}.quick{min-height:75px}footer{flex-direction:column}}
     @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+  
+/* Tema ceria dan mesra penglihatan untuk SK Serkam */
+:root{color-scheme:light;--bg:#f3f8ff;--ink:#19385f;--muted:#657b95;--line:#dce8f5;--navy:#17477f;--navy2:#2c83c8;--gold:#f2c94c}
+body{background:linear-gradient(180deg,#edf6ff 0%,#fff 55%,#f5faff 100%);color:#19385f}
+.top{background:linear-gradient(110deg,#17477f,#287ec2 70%,#39a5d5);box-shadow:0 14px 32px rgba(34,91,153,.17)}
+.school{color:#ffe27d}.sub{color:#e5f2ff}
+h2{color:#173b6c}.hint{color:#647b95}.eyebrow{color:#ffe27d}
+.card{background:#fff;border:1px solid #dce8f5;box-shadow:0 7px 22px rgba(34,77,122,.07)}
+.card:hover,.card:focus-visible{border-color:#8bbbe8;box-shadow:0 16px 30px rgba(34,77,122,.14)}
+.ico{background:#e8f3ff;color:#2878cf}
+.card h3{color:#1e3e65}.card p{color:#687d96}.num{color:#7b8ea6}
+.open{color:#2878cf}
+.info{background:#f8fbff;border-color:#dce8f5;color:#70839a}
+footer{color:#8a9bb0}
+.install{background:linear-gradient(135deg,#ffe58c,#f4c84a);color:#543d00;border:0}
+.grid .card:nth-child(1) .ico{background:#e8f3ff;color:#2878cf}
+.grid .card:nth-child(2) .ico{background:#e3f8f0;color:#159b79}
+.grid .card:nth-child(3) .ico{background:#fff2df;color:#e58a23}
+.grid .card:nth-child(4) .ico{background:#f0eaff;color:#7957c8}
+.sport-strip{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:20px;padding:16px 20px;border:1px solid #f0dfaa;border-radius:17px;background:linear-gradient(100deg,#fff8df,#fff)}
+.sport-strip strong{display:block;color:#755817;font-size:12px;letter-spacing:.08em}
+.sport-strip p{margin:5px 0 0;color:#8b784d;font-size:12px;line-height:1.5}
+.sport-icons{font-size:24px;white-space:nowrap}
+@media(max-width:640px){.sport-strip{padding:13px}.sport-icons{font-size:19px}}
+
   </style>
 </head>
 <body>
@@ -112,6 +137,11 @@
         <h4>Pengurusan PAJSK</h4><p>Urus penglibatan, pencapaian, jawatan dan penjanaan OPR.</p>
         <div class="open">Buka modul <span class="arrow">→</span></div>
       </a>
+    </section>
+
+    <section class="sport-strip">
+      <div><strong>AKTIF, CERIA & BERPRESTASI</strong><p>Menyokong pengurusan sukan, permainan, kelab, persatuan dan unit beruniform SK Serkam.</p></div>
+      <div class="sport-icons" aria-hidden="true">⚽ 🏸 🏆 🏃</div>
     </section>
 
     <section class="bottom">
