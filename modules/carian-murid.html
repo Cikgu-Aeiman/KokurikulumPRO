@@ -56,8 +56,20 @@
             to { opacity: 1; transform: translateY(0); }
         }
     </style>
+
+<style id="kokurikulum-dashboard-button-style">
+  .kokurikulum-dashboard-button{position:fixed;left:20px;bottom:20px;z-index:99999;display:inline-flex;align-items:center;gap:9px;padding:12px 17px;border-radius:999px;background:#17477f;color:#fff!important;text-decoration:none!important;font:700 14px/1.2 Arial,sans-serif;box-shadow:0 5px 18px rgba(15,45,80,.28);border:2px solid #fff;transition:transform .18s ease,background .18s ease}
+  .kokurikulum-dashboard-button:hover{background:#287ec2;transform:translateY(-2px)}
+  .kokurikulum-dashboard-button:focus-visible{outline:3px solid #f2c94c;outline-offset:3px}
+  @media(max-width:600px){.kokurikulum-dashboard-button{left:12px;bottom:12px;padding:11px 14px;font-size:13px}}
+  @media print{.kokurikulum-dashboard-button{display:none!important}}
+</style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans antialiased">
+<a class="kokurikulum-dashboard-button" href="../index.html" aria-label="Kembali ke Dashboard KOKURIKULUM PRO">
+  <span aria-hidden="true">🏠</span><span>Dashboard Utama</span>
+</a>
+
 
     <!-- Header Navigation -->
     <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
