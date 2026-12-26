@@ -41,8 +41,20 @@
         .loader-spin { border-top-color: #3b82f6; animation: spinner 0.8s linear infinite; }
         @keyframes spinner { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
     </style>
+
+<style id="kokurikulum-dashboard-button-style">
+  .kokurikulum-dashboard-button{position:fixed;left:20px;bottom:20px;z-index:99999;display:inline-flex;align-items:center;gap:9px;padding:12px 17px;border-radius:999px;background:#17477f;color:#fff!important;text-decoration:none!important;font:700 14px/1.2 Arial,sans-serif;box-shadow:0 5px 18px rgba(15,45,80,.28);border:2px solid #fff;transition:transform .18s ease,background .18s ease}
+  .kokurikulum-dashboard-button:hover{background:#287ec2;transform:translateY(-2px)}
+  .kokurikulum-dashboard-button:focus-visible{outline:3px solid #f2c94c;outline-offset:3px}
+  @media(max-width:600px){.kokurikulum-dashboard-button{left:12px;bottom:12px;padding:11px 14px;font-size:13px}}
+  @media print{.kokurikulum-dashboard-button{display:none!important}}
+</style>
 </head>
 <body class="font-sans antialiased min-h-screen flex flex-col">
+<a class="kokurikulum-dashboard-button" href="../index.html" aria-label="Kembali ke Dashboard KOKURIKULUM PRO">
+  <span aria-hidden="true">🏠</span><span>Dashboard Utama</span>
+</a>
+
 
     <div id="loadingOverlay" class="fixed inset-0 bg-navy-950/60 z-[100] flex flex-col items-center justify-center hidden">
         <div class="bg-white p-6 rounded-2xl shadow-2xl flex flex-col items-center gap-4 max-w-xs w-full mx-4">
